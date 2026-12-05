@@ -21,6 +21,12 @@ export const NPM_FONTS: NpmFont[] = [
     note: 'A display face published to npm and nowhere else.',
   },
   {
+    family: 'Allo',
+    package: 'allo-font',
+    licence: 'OFL-1.1',
+    note: 'A variable interface face, with a true oblique in every weight, published to npm.',
+  },
+  {
     family: 'Hack',
     package: 'hack-font',
     licence: 'MIT',

@@ -169,6 +169,12 @@ const KNOWN_FONT_PACKAGES: KnownFontPackage[] = [
     match: /^cal-sans$/,
     family: () => 'Cal Sans',
   },
+  {
+    // allo-font → "Allo"
+    match: /^allo-font$/,
+    family: () => 'Allo',
+    files: () => ['allo.css'],
+  },
 ]
 
 /** Convert a slug like "geist-sans" to "Geist Sans" */

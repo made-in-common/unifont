@@ -81,6 +81,16 @@ const MOCK_CAL_SANS_CSS = `
 }
 `
 
+const MOCK_ALLO_CSS = `
+@font-face {
+  font-family: "Allo";
+  src: url("./fonts/webfonts/AlloVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+`
+
 const MOCK_LOCAL_SOURCE_CSS = `
 @font-face {
   font-family: 'Roboto';
@@ -887,6 +897,26 @@ describe('npm', () => {
 
       expect(fonts.length).toBe(1)
       expect(fonts[0]!.src[0]).toHaveProperty('url', expect.stringContaining('cal-sans@1.0.1'))
+    })
+
+    it('auto-detects allo-font from package.json', async () => {
+      const readFile = vi.fn(async (path: string) => {
+        if (path === './package.json')
+          return JSON.stringify({ dependencies: { 'allo-font': '^1.2.3' } })
+        if (path === './node_modules/allo-font/allo.css')
+          return MOCK_ALLO_CSS
+        if (path === './node_modules/allo-font/package.json')
+          return JSON.stringify({ version: '1.2.3' })
+        return null
+      })
+
+      const unifont = await createUnifont([providers.npm({ readFile })])
+      expect(await unifont.listFonts()).toContain('Allo')
+
+      const { fonts } = await unifont.resolveFont('Allo', { weights: ['400 700'], styles: ['normal'] })
+
+      expect(fonts.length).toBe(1)
+      expect(fonts[0]!.src[0]).toHaveProperty('url', 'https://cdn.jsdelivr.net/npm/allo-font@1.2.3/fonts/webfonts/AlloVariable.woff2')
     })
 
     it('auto-detects @fontsource-variable packages', async () => {

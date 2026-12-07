@@ -20,6 +20,17 @@ function pickFontsourceAxisSlug(axes: string[]): 'wght' | 'standard' | 'full' {
   return hasRegisteredExtra ? 'standard' : 'wght'
 }
 
+// Variable fonts are released separately from static ones, so their versions can differ
+async function getVariableVersion(ctx: ProviderContext, font: FontsourceFontMeta) {
+  try {
+    const versions = await ctx.fetch(`${BASE_URL}/version/${font.id}`).then(res => res.json() as Promise<FontsourceVersions>)
+    return versions.latestVariable || 'latest'
+  }
+  catch {
+    return 'latest'
+  }
+}
+
 async function getVariableAxes(ctx: ProviderContext, font: FontsourceFontMeta) {
   return await ctx.storage.getItem(`fontsource:${font.family}-axes.json`, () => ctx.fetch(`${BASE_URL}/variable/${font.id}`).then(res => res.json() as Promise<FontsourceVariableFontDetail>))
 }
@@ -54,8 +65,7 @@ export default defineFontProvider('fontsource', async (_options, ctx) => {
 
     const detailUrl = `${BASE_URL}/fonts/${font.id}`
     const fontDetail = await ctx.fetch(detailUrl).then(res => res.json() as Promise<FontsourceFontDetail>)
-    // Pin variable font URLs to the same package version the API uses for static fonts
-    const variableVersion = fontDetail.npmVersion || 'latest'
+    let variableVersion: Promise<string> | undefined
     const fontFaceData: FontFaceData[] = []
 
     for (const subset of subsets) {
@@ -66,11 +76,12 @@ export default defineFontProvider('fontsource', async (_options, ctx) => {
               const variableAxes = await getVariableAxes(ctx, font)
               if (variableAxes?.axes.wght) {
                 const axisSlug = pickFontsourceAxisSlug(Object.keys(variableAxes.axes))
+                const version = await (variableVersion ??= getVariableVersion(ctx, font))
                 fontFaceData.push({
                   style,
                   weight: [Number(variableAxes.axes.wght.min), Number(variableAxes.axes.wght.max)],
                   src: [
-                    { url: `https://cdn.jsdelivr.net/fontsource/fonts/${font.id}:vf@${variableVersion}/${subset}-${axisSlug}-${style}.woff2`, format: 'woff2' },
+                    { url: `https://cdn.jsdelivr.net/fontsource/fonts/${font.id}:vf@${version}/${subset}-${axisSlug}-${style}.woff2`, format: 'woff2' },
                   ],
                   unicodeRange: fontDetail.unicodeRange[subset]?.split(','),
                   meta: { subset },
@@ -173,6 +184,11 @@ interface FontsourceFontVariant {
   }
 }
 
+interface FontsourceVersions {
+  latest?: string
+  latestVariable?: string
+}
+
 interface FontsourceFontDetail {
   id: string
   family: string
@@ -185,7 +201,6 @@ interface FontsourceFontDetail {
   lastModified: string
   category: string
   version: string
-  npmVersion?: string
   type: string
   variants: FontsourceFontVariant
 }

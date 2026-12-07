@@ -9,6 +9,11 @@ vi.mock('../../src/fetch', async (importOriginal) => {
   }
 })
 
+// Static urls are versioned by the live API, so keep snapshots stable across releases
+function withoutVersions<T>(fonts: T): T {
+  return JSON.parse(JSON.stringify(fonts).replace(/(fontsource\/fonts\/[^/@]+)@\d+\.\d+\.\d+\//g, '$1@<version>/'))
+}
+
 describe('fontsource', () => {
   it('works', async () => {
     const unifont = await createUnifont([providers.fontsource()])
@@ -16,7 +21,7 @@ describe('fontsource', () => {
     expect(await unifont.resolveFont('Roboto Mono', { weights: ['1100'] }).then(r => r.fonts)).toMatchInlineSnapshot(`[]`)
     const { fonts } = await unifont.resolveFont('Roboto Mono')
 
-    expect(fonts).toMatchInlineSnapshot(`
+    expect(withoutVersions(fonts)).toMatchInlineSnapshot(`
       [
         {
           "meta": {
@@ -25,7 +30,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/cyrillic-ext-400-normal.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/cyrillic-ext-400-normal.woff2",
             },
           ],
           "style": "normal",
@@ -46,7 +51,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/cyrillic-ext-400-italic.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/cyrillic-ext-400-italic.woff2",
             },
           ],
           "style": "italic",
@@ -67,7 +72,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/cyrillic-400-normal.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/cyrillic-400-normal.woff2",
             },
           ],
           "style": "normal",
@@ -87,7 +92,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/cyrillic-400-italic.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/cyrillic-400-italic.woff2",
             },
           ],
           "style": "italic",
@@ -107,7 +112,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/greek-400-normal.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/greek-400-normal.woff2",
             },
           ],
           "style": "normal",
@@ -128,7 +133,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/greek-400-italic.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/greek-400-italic.woff2",
             },
           ],
           "style": "italic",
@@ -149,7 +154,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/vietnamese-400-normal.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/vietnamese-400-normal.woff2",
             },
           ],
           "style": "normal",
@@ -177,7 +182,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/vietnamese-400-italic.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/vietnamese-400-italic.woff2",
             },
           ],
           "style": "italic",
@@ -205,7 +210,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/latin-ext-400-normal.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/latin-ext-400-normal.woff2",
             },
           ],
           "style": "normal",
@@ -237,7 +242,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/latin-ext-400-italic.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/latin-ext-400-italic.woff2",
             },
           ],
           "style": "italic",
@@ -269,7 +274,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/latin-400-normal.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/latin-400-normal.woff2",
             },
           ],
           "style": "normal",
@@ -303,7 +308,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/latin-400-italic.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/latin-400-italic.woff2",
             },
           ],
           "style": "italic",
@@ -374,21 +379,39 @@ describe('fontsource', () => {
     expect(variable.src[0]).toMatchObject({ url: expect.stringMatching(/^https:\/\/cdn\.jsdelivr\.net\/fontsource\/fonts\/roboto-mono:vf@\d+\.\d+\.\d+\/latin-wght-normal\.woff2$/) })
   })
 
-  it('pins variable font urls to the package version used for static fonts', async () => {
-    const unifont = await createUnifont([providers.fontsource()])
-    const { fonts } = await unifont.resolveFont('Roboto Mono', { weights: ['400', '400 700'], subsets: ['latin'], styles: ['normal'] })
-    const staticUrl = fonts.find(fnt => !Array.isArray(fnt.weight))!.src[0] as { url: string }
-    const variableUrl = fonts.find(fnt => Array.isArray(fnt.weight))!.src[0] as { url: string }
-    const version = staticUrl.url.match(/roboto-mono@([^/]+)\//)?.[1]
-    expect(version).toMatch(/^\d+\.\d+\.\d+$/)
-    expect(variableUrl.url).toBe(`https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono:vf@${version}/latin-wght-normal.woff2`)
+  it('pins variable font urls to the latest variable release', async () => {
+    const restoreFetch = mockFetchReturn(/api\.fontsource\.org\/v1\/version\/roboto-mono$/, () => new Response(JSON.stringify({
+      latest: '9.9.9',
+      latestVariable: '9.9.8',
+    })))
+
+    try {
+      const unifont = await createUnifont([providers.fontsource()])
+      const { fonts } = await unifont.resolveFont('Roboto Mono', { weights: ['400 700'], subsets: ['latin'], styles: ['normal'] })
+      expect(fonts[0]!.src[0]).toMatchObject({ url: 'https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono:vf@9.9.8/latin-wght-normal.woff2' })
+    }
+    finally {
+      restoreFetch()
+    }
   })
 
-  it('falls back to @latest for variable fonts when the api has no package version', async () => {
-    const restoreFetch = mockFetchReturn(/api\.fontsource\.org\/v1\/fonts\/roboto-mono$/, () => new Response(JSON.stringify({
-      unicodeRange: { latin: 'U+0000-00FF' },
-      variants: {},
+  it('falls back to @latest for variable fonts when the variable version is unknown', async () => {
+    const restoreFetch = mockFetchReturn(/api\.fontsource\.org\/v1\/version\/roboto-mono$/, () => new Response(JSON.stringify({
+      latest: '9.9.9',
     })))
+
+    try {
+      const unifont = await createUnifont([providers.fontsource()])
+      const { fonts } = await unifont.resolveFont('Roboto Mono', { weights: ['400 700'], subsets: ['latin'], styles: ['normal'] })
+      expect(fonts[0]!.src[0]).toMatchObject({ url: 'https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono:vf@latest/latin-wght-normal.woff2' })
+    }
+    finally {
+      restoreFetch()
+    }
+  })
+
+  it('falls back to @latest for variable fonts when the version lookup fails', async () => {
+    const restoreFetch = mockFetchReturn(/api\.fontsource\.org\/v1\/version\/roboto-mono$/, () => Promise.reject(new Error('network')))
 
     try {
       const unifont = await createUnifont([providers.fontsource()])
@@ -417,7 +440,7 @@ describe('fontsource', () => {
   it('handles default subsets', async () => {
     const unifont = await createUnifont([providers.fontsource()])
     const { fonts } = await unifont.resolveFont('Roboto Mono', { subsets: undefined })
-    expect(fonts).toMatchInlineSnapshot(`
+    expect(withoutVersions(fonts)).toMatchInlineSnapshot(`
       [
         {
           "meta": {
@@ -426,7 +449,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/latin-400-normal.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/latin-400-normal.woff2",
             },
           ],
           "style": "normal",
@@ -460,7 +483,7 @@ describe('fontsource', () => {
           "src": [
             {
               "format": "woff2",
-              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@5.3.0/latin-400-italic.woff2",
+              "url": "https://cdn.jsdelivr.net/fontsource/fonts/roboto-mono@<version>/latin-400-italic.woff2",
             },
           ],
           "style": "italic",

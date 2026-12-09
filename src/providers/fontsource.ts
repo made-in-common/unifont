@@ -4,6 +4,7 @@ import { hash } from '../hash'
 import { cleanFontFaces, defineFontProvider, filterKnownStyles, prepareWeights, resolveRemoteFontSources } from '../utils'
 
 const BASE_URL = 'https://api.fontsource.org/v1'
+const VERSION_LOOKUP_TIMEOUT = 3000
 
 // registered OpenType axes served via the fontsource `standard` variant
 const FONTSOURCE_REGISTERED_AXES = new Set(['wght', 'ital', 'slnt', 'wdth', 'opsz'])
@@ -22,12 +23,17 @@ function pickFontsourceAxisSlug(axes: string[]): 'wght' | 'standard' | 'full' {
 
 // Variable fonts are released separately from static ones, so their versions can differ
 async function getVariableVersion(ctx: ProviderContext, font: FontsourceFontMeta) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), VERSION_LOOKUP_TIMEOUT)
   try {
-    const versions = await ctx.fetch(`${BASE_URL}/version/${font.id}`).then(res => res.json() as Promise<FontsourceVersions>)
+    const versions = await ctx.fetch(`${BASE_URL}/version/${font.id}`, { signal: controller.signal }).then(res => res.json() as Promise<FontsourceVersions>)
     return versions.latestVariable || 'latest'
   }
   catch {
     return 'latest'
+  }
+  finally {
+    clearTimeout(timer)
   }
 }
 

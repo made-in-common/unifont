@@ -423,6 +423,53 @@ describe('fontsource', () => {
     }
   })
 
+  it.each(['response', 'body'])('returns static and variable faces when the version %s stalls', async (stall) => {
+    const versionLookup = vi.fn(async (signal?: AbortSignal | null) => {
+      const response = new Response(new ReadableStream({
+        start(controller) {
+          signal?.addEventListener('abort', () => controller.error(signal.reason), { once: true })
+        },
+      }))
+      if (stall === 'response')
+        await response.text()
+      return response
+    })
+    const restoreFetch = mockFetchReturn(/^https:\/\/api\.fontsource\.org\/v1\//, (url, init) => {
+      switch (new URL(String(url)).pathname) {
+        case '/v1/fonts':
+          return Response.json([{ id: 'example', family: 'Example', weights: [400], variable: true, styles: ['normal'], subsets: ['latin'] }])
+        case '/v1/fonts/example':
+          return Response.json({ unicodeRange: {}, variants: { 400: { normal: { latin: { url: { woff2: 'https://example.com/static.woff2' } } } } } })
+        case '/v1/variable/example':
+          return Response.json({ axes: { wght: { min: '100', max: '900' } } })
+        case '/v1/version/example':
+          return versionLookup(init?.signal)
+        default:
+          throw new Error(`Unexpected request: ${url}`)
+      }
+    })
+    vi.useFakeTimers()
+    try {
+      const unifont = await createUnifont([providers.fontsource()], { apiBase: false })
+      const resolve = () => unifont.resolveFont('Example', { weights: ['100 900', '400'], styles: ['normal'], subsets: ['latin'] })
+      const pending = resolve()
+      await vi.advanceTimersByTimeAsync(5000)
+      const { fonts } = await pending
+      expect(fonts.map(face => face.src[0])).toMatchObject([
+        { url: expect.stringContaining(':vf@latest/') },
+        { url: 'https://example.com/static.woff2' },
+      ])
+      expect(versionLookup.mock.calls[0]?.[0]?.aborted).toBe(true)
+
+      expect((await resolve()).fonts).toEqual(fonts)
+      expect(versionLookup).toHaveBeenCalledTimes(1)
+    }
+    finally {
+      vi.useRealTimers()
+      restoreFetch()
+    }
+  })
+
   it('uses the standard variant when extra registered axes are present', async () => {
     const unifont = await createUnifont([providers.fontsource()])
     const { fonts } = await unifont.resolveFont('Inter', { weights: ['100 900'], subsets: ['latin'], styles: ['normal'] })

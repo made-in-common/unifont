@@ -102,6 +102,7 @@ describe('endpoints', () => {
     ['/fontsource/v1/fonts', 'https://api.fontsource.org/v1/fonts'],
     ['/fontsource/v1/fonts/roboto', 'https://api.fontsource.org/v1/fonts/roboto'],
     ['/fontsource/v1/variable/roboto', 'https://api.fontsource.org/v1/variable/roboto'],
+    ['/fontsource/v1/version/roboto', 'https://api.fontsource.org/v1/version/roboto'],
     ['/google/v1/fonts', 'https://fonts.google.com/metadata/fonts'],
     ['/google/v1/icons', 'https://fonts.google.com/metadata/icons?key=material_symbols&incomplete=true'],
     ['/google/v1/icon?family=Material+Icons', 'https://fonts.googleapis.com/icon?family=Material+Icons'],

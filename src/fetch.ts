@@ -17,11 +17,21 @@ export async function fetchWithRetries(url: string, init?: RequestInit, retries:
     return response
   }
   catch (err) {
-    if (retries <= 0 || err instanceof NonRetryableError) {
+    const signal = init?.signal
+    if (retries <= 0 || err instanceof NonRetryableError || signal?.aborted) {
       throw err
     }
     console.warn(`Could not fetch from \`${url}\`. Will retry in \`${RETRY_DELAY}ms\`. \`${retries}\` retries left.`)
-    return new Promise(resolve => setTimeout(resolve, RETRY_DELAY))
-      .then(() => fetchWithRetries(url, init, retries - 1))
+    await new Promise<void>((resolve) => {
+      const timer = setTimeout(done, RETRY_DELAY)
+      function done() {
+        clearTimeout(timer)
+        signal?.removeEventListener('abort', done)
+        resolve()
+      }
+      signal?.addEventListener('abort', done, { once: true })
+    })
+    signal?.throwIfAborted()
+    return fetchWithRetries(url, init, retries - 1)
   }
 }

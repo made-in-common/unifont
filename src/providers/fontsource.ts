@@ -4,6 +4,7 @@ import { hash } from '../hash'
 import { cleanFontFaces, defineFontProvider, filterKnownStyles, prepareWeights, resolveRemoteFontSources } from '../utils'
 
 const BASE_URL = 'https://api.fontsource.org/v1'
+const VERSION_LOOKUP_TIMEOUT = 3000
 
 // registered OpenType axes served via the fontsource `standard` variant
 const FONTSOURCE_REGISTERED_AXES = new Set(['wght', 'ital', 'slnt', 'wdth', 'opsz'])
@@ -18,6 +19,22 @@ function pickFontsourceAxisSlug(axes: string[]): 'wght' | 'standard' | 'full' {
     hasRegisteredExtra = true
   }
   return hasRegisteredExtra ? 'standard' : 'wght'
+}
+
+// Variable fonts are released separately from static ones, so their versions can differ
+async function getVariableVersion(ctx: ProviderContext, font: FontsourceFontMeta) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), VERSION_LOOKUP_TIMEOUT)
+  try {
+    const versions = await ctx.fetch(`${BASE_URL}/version/${font.id}`, { signal: controller.signal }).then(res => res.json() as Promise<FontsourceVersions>)
+    return versions.latestVariable || 'latest'
+  }
+  catch {
+    return 'latest'
+  }
+  finally {
+    clearTimeout(timer)
+  }
 }
 
 async function getVariableAxes(ctx: ProviderContext, font: FontsourceFontMeta) {
@@ -54,6 +71,7 @@ export default defineFontProvider('fontsource', async (_options, ctx) => {
 
     const detailUrl = `${BASE_URL}/fonts/${font.id}`
     const fontDetail = await ctx.fetch(detailUrl).then(res => res.json() as Promise<FontsourceFontDetail>)
+    let variableVersion: Promise<string> | undefined
     const fontFaceData: FontFaceData[] = []
 
     for (const subset of subsets) {
@@ -64,11 +82,12 @@ export default defineFontProvider('fontsource', async (_options, ctx) => {
               const variableAxes = await getVariableAxes(ctx, font)
               if (variableAxes?.axes.wght) {
                 const axisSlug = pickFontsourceAxisSlug(Object.keys(variableAxes.axes))
+                const version = await (variableVersion ??= getVariableVersion(ctx, font))
                 fontFaceData.push({
                   style,
                   weight: [Number(variableAxes.axes.wght.min), Number(variableAxes.axes.wght.max)],
                   src: [
-                    { url: `https://cdn.jsdelivr.net/fontsource/fonts/${font.id}:vf@latest/${subset}-${axisSlug}-${style}.woff2`, format: 'woff2' },
+                    { url: `https://cdn.jsdelivr.net/fontsource/fonts/${font.id}:vf@${version}/${subset}-${axisSlug}-${style}.woff2`, format: 'woff2' },
                   ],
                   unicodeRange: fontDetail.unicodeRange[subset]?.split(','),
                   meta: { subset },
@@ -169,6 +188,11 @@ interface FontsourceFontVariant {
       [key: string]: FontsourceFontFile
     }
   }
+}
+
+interface FontsourceVersions {
+  latest?: string
+  latestVariable?: string
 }
 
 interface FontsourceFontDetail {

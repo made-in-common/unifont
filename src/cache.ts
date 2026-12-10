@@ -44,6 +44,7 @@ interface CachedStorageOptions {
 export function createAsyncStorage(storage: Storage, options: CachedStorageOptions = {}) {
   const prefix = options?.cachedBy?.length ? `${createCacheKey(...options.cachedBy)}:` : ''
   const resolveKey = (key: string) => `${prefix}${key}`
+  const pending = new Map<string, { result: Promise<unknown>, shared: boolean }>()
 
   async function write(key: string, value: StorageValue) {
     try {
@@ -54,26 +55,57 @@ export function createAsyncStorage(storage: Storage, options: CachedStorageOptio
     }
   }
 
+  async function read<T>(key: string, init?: () => Awaitable<T>) {
+    const now = Date.now()
+    const res = await storage.getItem(key)
+    if (res && res.expires > now && res.version === version) {
+      return res.data
+    }
+    if (!init) {
+      return null
+    }
+    const data = await init()
+    // A cache that cannot be written to is still a working cache miss, so a read-only or full
+    // storage must not discard data that has already been fetched.
+    await write(key, { expires: now + ONE_WEEK, version, data })
+    return data
+  }
+
   return {
-    async getItem<T = unknown>(key: string, init?: () => T | Promise<T>) {
+    async getItem<T = unknown>(key: string, init?: () => Awaitable<T>) {
       const resolvedKey = resolveKey(key)
-      const now = Date.now()
-      const res = await storage.getItem(resolvedKey)
-      if (res && res.expires > now && res.version === version) {
-        return res.data
-      }
       if (!init) {
-        return null
+        return read(resolvedKey)
       }
-      const data = await init()
-      // A cache that cannot be written to is still a working cache miss, so a read-only or full
-      // storage must not discard data that has already been fetched.
-      await write(resolvedKey, { expires: now + ONE_WEEK, version, data })
-      return data
+
+      const existing = pending.get(resolvedKey)
+      if (existing) {
+        existing.shared = true
+        return copySharedValue(await existing.result)
+      }
+
+      const entry = { result: read(resolvedKey, init), shared: false }
+      pending.set(resolvedKey, entry)
+      try {
+        const data = await entry.result
+        return entry.shared ? copySharedValue(data) : data
+      }
+      finally {
+        pending.delete(resolvedKey)
+      }
     },
     async setItem(key: string, data: unknown) {
       await write(resolveKey(key), { expires: Date.now() + ONE_WEEK, version, data })
     },
+  }
+}
+
+function copySharedValue<T>(value: T): T {
+  try {
+    return structuredClone(value)
+  }
+  catch {
+    return value
   }
 }
 

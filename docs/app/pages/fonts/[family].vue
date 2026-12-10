@@ -108,18 +108,22 @@ const loadedRange = computed(() => {
   const [min, max] = range.split(/\s+/).map(Number)
   return Number.isFinite(min) && Number.isFinite(max) ? { min: min!, max: max! } : null
 })
-const staticWeights = computed(() => loadedWeights.value.filter(value => !isRange(value)))
+const staticWeights = computed(() => loadedWeights.value.map(Number).filter(Number.isFinite))
 
 const weight = ref(400)
+const sliderWeight = computed(() => {
+  const range = loadedRange.value
+  return range ? Math.min(Math.max(weight.value, range.min), range.max) : weight.value
+})
 
-watch([loadedRange, staticWeights], () => {
-  if (loadedRange.value) {
-    const { min, max } = loadedRange.value
-    weight.value = Math.min(Math.max(weight.value, min), max)
+watch([loadedRange, staticWeights], ([range, available]) => {
+  if (available.includes(weight.value)) {
     return
   }
-  const available = staticWeights.value.map(Number).filter(Number.isFinite)
-  if (available.length && !available.includes(weight.value)) {
+  if (range) {
+    weight.value = sliderWeight.value
+  }
+  else if (available.length) {
     weight.value = available.includes(400) ? 400 : available[0]!
   }
 }, { immediate: true })
@@ -173,7 +177,7 @@ const sampleWeight = computed(() => {
     const { min, max } = loadedRange.value
     return Math.min(Math.max(400, min), max)
   }
-  const available = staticWeights.value.map(Number).filter(Number.isFinite)
+  const available = staticWeights.value
   if (!available.length) {
     return 400
   }
@@ -702,7 +706,7 @@ export default defineNuxtConfig({
               class="control__label"
               for="weight"
             >
-              <span>weight <span class="control__value">{{ weight }}</span></span>
+              <span>weight <span class="control__value">{{ sliderWeight }}</span></span>
               <span class="control__note">variable {{ loadedRange.min }}&ndash;{{ loadedRange.max }}</span>
             </label>
             <input
@@ -716,19 +720,25 @@ export default defineNuxtConfig({
             >
           </p>
           <p
-            v-else
+            v-if="staticWeights.length"
             class="control"
           >
-            <label for="weight">weight</label>
+            <label for="weight-preset">{{ loadedRange ? 'weight preset' : 'weight' }}</label>
             <select
-              id="weight"
+              id="weight-preset"
               v-model.number="weight"
               @change="needsPreviewFace()"
             >
               <option
+                v-if="loadedRange && !staticWeights.includes(sliderWeight)"
+                :value="sliderWeight"
+              >
+                {{ sliderWeight }} (variable)
+              </option>
+              <option
                 v-for="value in staticWeights"
                 :key="value"
-                :value="Number(value)"
+                :value="value"
               >
                 {{ value }}
               </option>

@@ -184,6 +184,17 @@ describe('utils', () => {
 ]`)
     })
 
+    it('merges matching descriptors across subset labels by default', () => {
+      const fonts = ['latin', 'latin-ext'].map(subset => ({
+        src: [{ url: `${subset}.woff2` }],
+        meta: { subset },
+      }))
+      expect(cleanFontFaces(fonts, ['woff2'])).toEqual([{
+        src: [{ url: 'latin.woff2' }, { url: 'latin-ext.woff2' }],
+        meta: { subset: 'latin' },
+      }])
+    })
+
     it('dedupes sources', () => {
       expect(cleanFontFaces([
         {

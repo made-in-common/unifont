@@ -31,10 +31,19 @@ function normaliseFamily(family: string): string {
   return family.trim().replace(WHITESPACE_RE, ' ').toLowerCase()
 }
 
-export function extractFontFaceData(css: string, family?: string): FontFaceData[] {
+export function extractFontFaceData(css: string, family?: string, subsetPattern?: RegExp): FontFaceData[] {
   const fontFaces: FontFaceData[] = []
+  const subsetsByCommentEnd = new Map<number, string>()
+  const ast = parse(css, subsetPattern && {
+    positions: true,
+    onComment(value, loc) {
+      const subset = subsetPattern.exec(value.trim())?.[1]
+      if (subset)
+        subsetsByCommentEnd.set(loc.end.offset, subset)
+    },
+  })
 
-  for (const node of findAll(parse(css), node => node.type === 'Atrule' && node.name === 'font-face')) {
+  for (const node of findAll(ast, node => node.type === 'Atrule' && node.name === 'font-face')) {
     /* v8 ignore next 3 */
     if (node.type !== 'Atrule' || node.name !== 'font-face') {
       continue
@@ -72,6 +81,11 @@ export function extractFontFaceData(css: string, family?: string): FontFaceData[
     }
     if (!data.src) {
       continue
+    }
+    if (subsetsByCommentEnd.size && node.loc) {
+      const subset = subsetsByCommentEnd.get(css.slice(0, node.loc.start.offset).trimEnd().length)
+      if (subset)
+        data.meta = { subset }
     }
     fontFaces.push(data as FontFaceData)
   }
@@ -206,7 +220,10 @@ function mergeFontSources(data: FontFaceData[]) {
   const mergedData: FontFaceData[] = []
   for (const face of data) {
     const keys = Object.keys(face).filter(k => k !== 'src') as Array<keyof typeof face>
-    const existing = mergedData.find(f => (Object.keys(f).length === keys.length + 1) && keys.every(key => f[key]?.toString() === face[key]?.toString()))
+    const existing = mergedData.find(f =>
+      f.meta?.subset === face.meta?.subset
+      && Object.keys(f).length === keys.length + 1
+      && keys.every(key => f[key]?.toString() === face[key]?.toString()))
     if (existing) {
       for (const s of face.src) {
         // don't add duplicate sources

@@ -363,24 +363,70 @@ interface FaceGroup {
   location: string
 }
 
+type ResolveStylesheets = (
+  stylesheets: Stylesheet[],
+  readMetadata: () => Promise<string | null>,
+  resolveSources: (groups: FaceGroup[]) => FontFaceData[] | null | Promise<FontFaceData[] | null>,
+) => Promise<FontFaceData[] | null>
+
+const FONTSOURCE_PACKAGE_RE = /^@fontsource(?:-variable)?\/([\w-]+)$/
+const FONTSOURCE_VARIANT_RE = /(?:variable-)?(?:\d+|[a-zA-Z]{4}|standard|wghtOnly)-(?:normal|italic|oblique(?: [\d.+-]+deg){0,2})$/
+
+function fontsourceSubsetPattern(pkgName: string) {
+  const slug = FONTSOURCE_PACKAGE_RE.exec(pkgName)?.[1]
+  if (slug)
+    return new RegExp(String.raw`^${slug}-([a-z][a-z0-9-]*?|\[\d+\])-${FONTSOURCE_VARIANT_RE.source}`)
+}
+
 /**
  * Extract the faces for `family` from each stylesheet. With `allowAnyFamily`, an
  * unmatched family falls back to every face in the stylesheets, provided they
  * declare a single family between them.
  */
-function groupFontFaces(stylesheets: Stylesheet[], family: string, allowAnyFamily: boolean): FaceGroup[] {
-  const groups = stylesheets.map(sheet => ({ faces: extractFontFaceData(sheet.css, family), location: sheet.location }))
-
-  if (!allowAnyFamily || groups.some(group => group.faces.length > 0)) {
-    return groups
+function groupFontFaces(stylesheets: Stylesheet[], family: string, allowAnyFamily: boolean, subsetPattern?: RegExp): FaceGroup[] {
+  function extract(family?: string) {
+    return stylesheets.map(sheet => ({ faces: extractFontFaceData(sheet.css, family, subsetPattern), location: sheet.location }))
+      .filter(group => group.faces.length > 0)
   }
 
-  const declared = new Set(stylesheets.flatMap(sheet => extractFontFaceFamilies(sheet.css)))
-  if (declared.size !== 1) {
-    return groups
+  const groups = extract(family)
+  if (allowAnyFamily && groups.length === 0 && new Set(stylesheets.flatMap(sheet => extractFontFaceFamilies(sheet.css))).size === 1) {
+    return extract()
+  }
+  return groups
+}
+
+async function filterFontsourceSubsets(groups: FaceGroup[], subsets: string[], readMetadata: () => Promise<string | null>): Promise<FaceGroup[]> {
+  const labels = new Set(groups.flatMap(group => group.faces.map(face => face.meta?.subset)))
+  const missingNames = subsets.filter(subset => !subset.startsWith('[') && !labels.has(subset))
+  let includeChunks = false
+  let chunkSubset: string | undefined
+  if (missingNames.length && Array.from(labels).some(label => label?.startsWith('['))) {
+    const metadata = await readMetadata()
+      .then(text => JSON.parse(text ?? 'null') as { subsets?: unknown } | null)
+      .catch(() => null)
+    includeChunks = true
+    if (Array.isArray(metadata?.subsets) && metadata.subsets.every(name => typeof name === 'string')) {
+      const names = metadata.subsets.filter(name => !labels.has(name))
+      includeChunks = names.some(name => missingNames.includes(name))
+      if (names.length === 1)
+        chunkSubset = names[0]
+    }
   }
 
-  return stylesheets.map(sheet => ({ faces: extractFontFaceData(sheet.css), location: sheet.location }))
+  return groups.map(({ location, faces }) => ({
+    location,
+    faces: faces.filter((face) => {
+      const label = face.meta?.subset
+      if (!label || subsets.includes(label))
+        return true
+      if (!includeChunks || !label.startsWith('['))
+        return false
+      if (chunkSubset)
+        face.meta = { ...face.meta, subset: chunkSubset }
+      return true
+    }),
+  })).filter(group => group.faces.length > 0)
 }
 
 interface DetectedFont {
@@ -528,7 +574,7 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
     return resolved
   }
 
-  async function resolveFromLocal(pkgName: string, cssFiles: string[], family: string, formats: ResolveFontOptions['formats'], allowAnyFamily: boolean): Promise<FontFaceData[] | null> {
+  async function resolveFromLocal(pkgName: string, cssFiles: string[], resolveStylesheets: ResolveStylesheets): Promise<FontFaceData[] | null> {
     if (!readFile) {
       return null
     }
@@ -555,67 +601,53 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
       return null
     }
 
-    const groups = groupFontFaces(stylesheets, family, allowAnyFamily)
-    if (groups.every(group => group.faces.length === 0)) {
-      return null
-    }
-
-    if (!remote) {
-      const localFaces: FontFaceData[] = []
-      for (const group of groups) {
-        localFaces.push(...await resolveUrlsToLocalFiles(group.faces, group.location, pkgDir))
+    return resolveStylesheets(stylesheets, () => readFile(`${pkgDir}/metadata.json`), async (groups) => {
+      if (!remote) {
+        const localFaces: FontFaceData[] = []
+        for (const group of groups) {
+          localFaces.push(...await resolveUrlsToLocalFiles(group.faces, group.location, pkgDir))
+        }
+        return localFaces.length > 0 ? localFaces : null
       }
-      return localFaces.length > 0 ? cleanFontFaces(localFaces, formats) : null
-    }
 
-    // Resolve relative URLs to absolute CDN URLs using the installed version
-    let version = 'latest'
-    try {
-      const localPkgJson = await readFile(`${pkgDir}/package.json`)
-      if (localPkgJson) {
-        const parsed = JSON.parse(localPkgJson) as { version?: string }
-        if (parsed.version) {
-          version = parsed.version
+      // Resolve relative URLs to absolute CDN URLs using the installed version
+      let version = 'latest'
+      try {
+        const localPkgJson = await readFile(`${pkgDir}/package.json`)
+        if (localPkgJson) {
+          const parsed = JSON.parse(localPkgJson) as { version?: string }
+          if (parsed.version) {
+            version = parsed.version
+          }
         }
       }
-    }
-    catch {
-      // Use 'latest' as fallback
-    }
+      catch {
+        // Use 'latest' as fallback
+      }
 
-    const fontFaces: FontFaceData[] = []
-    for (const group of groups) {
-      const cssPath = relative(pkgDir, group.location).replaceAll('\\', '/')
-      fontFaces.push(...resolveRemoteFontSources(group.faces, `${cdn}/${pkgName}@${version}/${cssPath}`))
-    }
-
-    return cleanFontFaces(fontFaces, formats)
+      return groups.flatMap((group) => {
+        const cssPath = relative(pkgDir, group.location).replaceAll('\\', '/')
+        return resolveRemoteFontSources(group.faces, `${cdn}/${pkgName}@${version}/${cssPath}`)
+      })
+    })
   }
 
-  async function resolveFromCdn(pkgName: string, pkgVersion: string, cssFiles: string[], family: string, formats: ResolveFontOptions['formats'], allowAnyFamily: boolean): Promise<FontFaceData[] | null> {
+  async function resolveFromCdn(pkgName: string, pkgVersion: string, cssFiles: string[], resolveStylesheets: ResolveStylesheets): Promise<FontFaceData[] | null> {
     const pkgUrl = `${cdn}/${pkgName}@${pkgVersion}/`
-
+    const load = (url: string) => ctx.fetch(url).then(res => res.text()).catch(() => null)
     const stylesheets = await collectStylesheets(
       cssFiles.map(cssFile => `${pkgUrl}${cssFile}`),
-      url => ctx.fetch(url).then(res => res.text()).catch(() => null),
+      load,
       (from, specifier) => {
         const url = URL.parse(specifier, from)
         return url && isWithinUrl(new URL(pkgUrl), url) ? url.href : null
       },
     )
 
-    const groups = groupFontFaces(stylesheets, family, allowAnyFamily)
-
-    const fontFaces: FontFaceData[] = []
-    for (const group of groups) {
-      fontFaces.push(...resolveRemoteFontSources(group.faces, group.location))
-    }
-
-    if (fontFaces.length === 0) {
-      return null
-    }
-
-    return cleanFontFaces(fontFaces, formats)
+    return resolveStylesheets(stylesheets, () => load(`${pkgUrl}metadata.json`), (groups) => {
+      const faces = groups.flatMap(group => resolveRemoteFontSources(group.faces, group.location))
+      return faces.length > 0 ? faces : null
+    })
   }
 
   /** Stylesheets declared by the package's `package.json`, `style` before `main`. */
@@ -658,9 +690,9 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
     return files
   }
 
-  async function resolveCandidates(pkgName: string, pkgVersion: string, candidates: string[][], family: string, formats: ResolveFontOptions['formats'], allowAnyFamily: boolean): Promise<FontFaceData[] | null> {
+  async function resolveCandidates(pkgName: string, pkgVersion: string, candidates: string[][], resolveStylesheets: ResolveStylesheets): Promise<FontFaceData[] | null> {
     for (const files of candidates) {
-      const localResult = await resolveFromLocal(pkgName, files, family, formats, allowAnyFamily)
+      const localResult = await resolveFromLocal(pkgName, files, resolveStylesheets)
       if (localResult) {
         return localResult
       }
@@ -671,7 +703,7 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
     }
 
     for (const files of candidates) {
-      const cdnResult = await resolveFromCdn(pkgName, pkgVersion, files, family, formats, allowAnyFamily)
+      const cdnResult = await resolveFromCdn(pkgName, pkgVersion, files, resolveStylesheets)
       if (cdnResult) {
         return cdnResult
       }
@@ -680,10 +712,22 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
     return null
   }
 
-  async function resolveFaces(pkgName: string, pkgVersion: string, cssFiles: string[], family: string, formats: ResolveFontOptions['formats'], explicitFile: boolean): Promise<FontFaceData[] | null> {
+  async function resolveFaces(pkgName: string, pkgVersion: string, cssFiles: string[], family: string, options: { formats: ResolveFontOptions['formats'], subsets?: string[] }, explicitFile: boolean): Promise<FontFaceData[] | null> {
     const candidates = cssFiles.includes(DEFAULT_CSS_FILE) || explicitFile ? [cssFiles] : [cssFiles, [DEFAULT_CSS_FILE]]
-
-    const resolved = await resolveCandidates(pkgName, pkgVersion, candidates, family, formats, explicitFile)
+    const subsetPattern = options.subsets && fontsourceSubsetPattern(pkgName)
+    const resolveStylesheets: ResolveStylesheets = async (stylesheets, readMetadata, resolveSources) => {
+      let groups = groupFontFaces(stylesheets, family, explicitFile, subsetPattern)
+      if (!groups.length)
+        return null
+      if (subsetPattern && options.subsets) {
+        groups = await filterFontsourceSubsets(groups, options.subsets, readMetadata)
+        if (!groups.length)
+          return null
+      }
+      const faces = await resolveSources(groups)
+      return faces && cleanFontFaces(faces, options.formats, { preserveSubsets: !!subsetPattern })
+    }
+    const resolved = await resolveCandidates(pkgName, pkgVersion, candidates, resolveStylesheets)
     if (resolved || explicitFile) {
       return resolved
     }
@@ -694,7 +738,7 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
       return null
     }
 
-    return await resolveCandidates(pkgName, pkgVersion, fallbacks, family, formats, false)
+    return await resolveCandidates(pkgName, pkgVersion, fallbacks, resolveStylesheets)
   }
 
   return {
@@ -712,7 +756,7 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
       const cssFiles = resolveCssFiles(pkgName, { weights: STANDARD_WEIGHTS, styles: ['normal', 'italic'] })
 
       const allFormats: ResolveFontOptions['formats'] = ['woff2', 'woff', 'otf', 'ttf', 'eot']
-      const fonts = await ctx.storage.getItem(`npm:${pkgName}/${familyToSlug(family)}-${hash(family)}-properties.json`, () => resolveFaces(pkgName, 'latest', cssFiles, family, allFormats, false))
+      const fonts = await ctx.storage.getItem(`npm:${pkgName}/${familyToSlug(family)}-${hash(family)}-properties.json`, () => resolveFaces(pkgName, 'latest', cssFiles, family, { formats: allFormats }, false))
 
       if (!fonts || fonts.length === 0) {
         return
@@ -759,7 +803,7 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
 
       const key = `npm:${pkgName}/${familyToSlug(family)}-${cssFiles.join(',')}-${hash({ family, options })}.json`
 
-      const fonts = await ctx.storage.getItem(key, () => resolveFaces(pkgName, pkgVersion, cssFiles, family, options.formats, Boolean(file)))
+      const fonts = await ctx.storage.getItem(key, () => resolveFaces(pkgName, pkgVersion, cssFiles, family, options, Boolean(file)))
 
       if (!fonts) {
         return

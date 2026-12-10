@@ -279,13 +279,13 @@ function computeIdFromSource(source: LocalFontSource | RemoteFontSource): string
   return 'name' in source ? source.name : source.url
 }
 
-export function cleanFontFaces(fonts: FontFaceData[], _formats: FontFormat[]): FontFaceData[] {
+export function cleanFontFaces(fonts: FontFaceData[], _formats: FontFormat[], { preserveSubsets = false } = {}): FontFaceData[] {
   const formats = _formats.map(format => formatMap[format])
   const result: FontFaceData[] = []
   const hashToIndex = new Map<string, number>()
 
   for (const { src: _src, meta, ...font } of fonts) {
-    const key = hash(font)
+    const key = hash(preserveSubsets ? { ...font, subset: meta?.subset } : font)
     const index = hashToIndex.get(key)
     const src = _src.map(source => 'name' in source
       ? source

@@ -3,7 +3,7 @@ title: Privacy
 description: What unifont.dev collects, what it does not, and what leaves this site when you use it.
 ---
 
-unifont.dev has no accounts, no sign-up, no newsletter and nothing to buy, so there's very little to say here. We don't want your data and we have nowhere to put it.
+[unifont.dev](https://unifont.dev) has no accounts, no sign-up, no newsletter and nothing to buy, so there's very little to say here. We don't want your data and we have nowhere to put it.
 
 ## No tracking, no cookies
 
@@ -11,7 +11,7 @@ This site sets no cookies, uses no local storage for identification, and ships n
 
 ## What the server sees
 
-Like any web server, the host serving unifont.dev processes the requests it answers: the URL you asked for, the time, your IP address, your user agent and the referring page. These are the ordinary operational logs a hosting provider keeps to serve traffic, spot abuse and rate-limit it if necessary. They aren't joined to a profile, sold, shared with advertisers, or used to build any picture of you.
+Like any web server, the host serving [unifont.dev](https://unifont.dev) processes the requests it answers: the URL you asked for, the time, your IP address, your user agent and the referring page. These are the ordinary operational logs a hosting provider keeps to serve traffic, spot abuse and rate-limit it if necessary. They aren't joined to a profile, sold, shared with advertisers, or used to build any picture of you.
 
 The public [HTTP API](/api) and the [MCP server](/mcp) work the same way. Requests need no key, so a request carries no identity beyond what your HTTP client sends. Query parameters, such as a family name or a string you pass to the coverage endpoint, appear in those logs; don't send anything confidential in a URL.
 

@@ -27,4 +27,4 @@ Font files are a different matter. This site never proxies or re-hosts them, so 
 
 ## Your rights, and getting in touch
 
-Because we hold no personal data beyond transient server logs, there's normally nothing to export or erase. If you believe otherwise, or you have a question about any of the above, open an issue or contact us as described on the [contact page](/contact). If this page changes, the change will be in the [public git history](https://github.com/unjs/unifont) of this site along with everything else.
+Because we hold no personal data beyond transient server logs, there's normally nothing to export or erase. If you believe otherwise, or you have a question about any of the above, open an issue or contact us as described on the [contact page](/contact). If this page changes, the change will be in the [public git history](https://github.com/made-in-common/unifont) of this site along with everything else.

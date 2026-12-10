@@ -152,7 +152,7 @@ const anchor = (path: string) => path.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-
         change or go away, just like <code>proxy.unifont.dev</code>. Feel free to use it in a script, an editor
         plugin or a CI check by all means, but if you need it in production, run
         <code>unifont</code> yourself, or
-        <a href="https://github.com/unjs/unifont/tree/main/proxy">self-host the proxy</a>.
+        <a href="https://github.com/made-in-common/unifont/tree/main/proxy">self-host the proxy</a>.
       </p>
     </header>
 

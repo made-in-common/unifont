@@ -9,7 +9,7 @@ export default defineConfig({
       cors: true,
       headers: {
         'access-control-max-age': '21600',
-        'x-proxy-status': 'experimental; see https://github.com/unjs/unifont/tree/main/proxy',
+        'x-proxy-status': 'experimental; see https://github.com/made-in-common/unifont/tree/main/proxy',
       },
     },
   },

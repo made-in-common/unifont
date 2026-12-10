@@ -509,8 +509,8 @@ const TAB_HELP: Partial<Record<typeof tabs[number]['id'], { question: string, an
   fontless: {
     question: 'What is fontless?',
     answer: 'A Vite plugin. It finds the font families you use in CSS, resolves them through unifont, then downloads, self-hosts and metric-matches them at build time.',
-    href: 'https://github.com/unjs/fontaine/tree/main/packages/fontless',
-    linkLabel: 'unjs/fontaine → fontless',
+    href: 'https://github.com/made-in-common/fontaine/tree/main/packages/fontless',
+    linkLabel: 'made-in-common/fontaine → fontless',
   },
   nuxt: {
     question: 'What is @nuxt/fonts?',
@@ -1124,7 +1124,7 @@ export default defineNuxtConfig({
           What it looks like before it loads
         </h2>
         <p class="fallback__lede">
-          Both paragraphs are set in <code>{{ fallback.generic }}</code>. The first is adjusted to fit {{ family }}’s metrics using <a href="https://github.com/unjs/fontaine">fontaine</a>. Drag the edge to simulate a narrower container.
+          Both paragraphs are set in <code>{{ fallback.generic }}</code>. The first is adjusted to fit {{ family }}’s metrics using <a href="https://github.com/made-in-common/fontaine">fontaine</a>. Drag the edge to simulate a narrower container.
         </p>
 
         <div

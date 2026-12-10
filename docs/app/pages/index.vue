@@ -39,11 +39,11 @@ const structuredData = {
       'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'USD' },
       'installUrl': 'https://www.npmjs.com/package/unifont',
       'downloadUrl': 'https://www.npmjs.com/package/unifont',
-      'codeRepository': 'https://github.com/unjs/unifont',
+      'codeRepository': 'https://github.com/made-in-common/unifont',
       'author': { '@id': `${siteUrl}/#maintainer` },
       'maintainer': { '@id': `${siteUrl}/#maintainer` },
       'sameAs': [
-        'https://github.com/unjs/unifont',
+        'https://github.com/made-in-common/unifont',
         'https://www.npmjs.com/package/unifont',
       ],
     },
@@ -185,7 +185,7 @@ await unifont.getFontProperties('Switzer')
         <h3>&hellip; or let a bundler do it</h3>
         <p>
           Use
-          <a href="https://github.com/unjs/fontaine/tree/main/packages/fontless">fontless</a> in any Vite app, or
+          <a href="https://github.com/made-in-common/fontaine/tree/main/packages/fontless">fontless</a> in any Vite app, or
           <a href="https://fonts.nuxt.com">@nuxt/fonts</a> in Nuxt. They wrap unifont, download and host your fonts, and inject metric fallbacks to reduce layout shift. Or <NuxtLink to="/docs/layout-shift">find out how to build the same thing yourself with fontaine</NuxtLink>.
         </p>
       </div>

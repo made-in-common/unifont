@@ -9,7 +9,7 @@ const DEFAULT_API_BASE = 'https://proxy.unifont.dev'
  * Upstream API URL prefixes and the proxy route serving each, applied in order. A URL that matches
  * nothing is requested directly, so providers that already work cross-origin (`npm`, font CDNs)
  * are unaffected.
- * @see https://github.com/unjs/unifont/tree/main/proxy
+ * @see https://github.com/made-in-common/unifont/tree/main/proxy
  */
 const proxyRoutes: [pattern: RegExp, route: string][] = [
   [/^https:\/\/typekit\.com\/api\/v1\/json\/kits\/([^/]+)\/published$/, '/adobe/v1/kit/$1'],
@@ -26,7 +26,7 @@ const proxyRoutes: [pattern: RegExp, route: string][] = [
 /**
  * Trims trailing slashes with a loop rather than `/\/+$/`, which backtracks quadratically over a
  * long run of slashes.
- * @see https://github.com/unjs/unifont/security/code-scanning/17
+ * @see https://github.com/made-in-common/unifont/security/code-scanning/17
  */
 function withoutTrailingSlashes(value: string): string {
   let end = value.length

@@ -63,6 +63,21 @@ describe('openApiDocument', () => {
     expect(document.paths['/mcp']).toBeTruthy()
   })
 
+  it('describes MCP batches, notification-only posts, and HTTP errors', () => {
+    const { requestBody, responses } = document.paths['/mcp'].post
+    const request = requestBody.content['application/json'].schema.oneOf
+    expect(request).toContainEqual({ $ref: '#/components/schemas/JsonRpcRequest' })
+    expect(request).toContainEqual(expect.objectContaining({
+      type: 'array',
+      anyOf: [{ maxItems: 50 }, { items: { not: { required: ['id'] } } }],
+    }))
+    const replies = responses[200].content['application/json'].schema.oneOf
+    expect(replies).toContainEqual({ $ref: '#/components/schemas/JsonRpcResponse' })
+    expect(replies).toContainEqual(expect.objectContaining({ type: 'array', items: { $ref: '#/components/schemas/JsonRpcResponse' } }))
+    expect(responses[202]).not.toHaveProperty('content')
+    expect(Object.keys(responses).sort()).toEqual(['200', '202', '403', '415'])
+  })
+
   it('should give every operation a unique operationId', () => {
     const ids = operations.map(({ operation }) => operation.operationId)
     expect(ids.every(id => typeof id === 'string' && /^[a-z][A-Za-z]+$/.test(id))).toBe(true)

@@ -2,7 +2,7 @@ import { defineEventHandler, getQuery } from 'nuxt/server'
 import { metricFallbackCss, toFontFaceCss } from '#server/utils/css'
 import { useProviderScope } from '#server/utils/unifont'
 import { specimenOptions } from '#server/utils/specimens'
-import { normaliseWeights, specimenSubsets, specimenWeights } from '#server/utils/weights'
+import { defaultWeights, specimenSubsets, specimenWeights } from '#server/utils/weights'
 import { familyParam } from '#server/utils/family'
 
 function list(value: unknown, fallback: string[]) {
@@ -48,7 +48,6 @@ export default defineEventHandler(async (event) => {
   if (query.preset === 'preview' || query.preset === 'warm') {
     const properties = await unifont.getFontProperties(family, allowed)
     const published = properties?.weights ?? ['400']
-    const range = published.find(weight => weight.includes(' '))
     /*
      * `preset=warm` is the specimen face and nothing else. Warmed stylesheets stay in the
      * document, and the preview preset runs to hundreds of `@font-face` rules for a family like
@@ -62,13 +61,13 @@ export default defineEventHandler(async (event) => {
       options = specimenOptions(family)
     }
     else {
-      weights = range ? [range] : representativeWeights(published)
+      weights = published.some(weight => weight.includes(' ')) ? defaultWeights(published) : representativeWeights(published)
       styles = (properties?.styles?.length ? properties.styles : ['normal']) as typeof styles
       subsets = properties?.subsets?.length ? properties.subsets : ['latin']
     }
   }
   else {
-    weights = normaliseWeights(list(query.weights, ['400'])).weights
+    weights = list(query.weights, ['400'])
     styles = list(query.styles, ['normal']) as ('normal' | 'italic' | 'oblique')[]
     subsets = list(query.subsets, ['latin'])
   }

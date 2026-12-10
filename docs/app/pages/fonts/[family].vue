@@ -108,18 +108,22 @@ const loadedRange = computed(() => {
   const [min, max] = range.split(/\s+/).map(Number)
   return Number.isFinite(min) && Number.isFinite(max) ? { min: min!, max: max! } : null
 })
-const staticWeights = computed(() => loadedWeights.value.filter(value => !isRange(value)))
+const staticWeights = computed(() => loadedWeights.value.map(Number).filter(Number.isFinite))
 
 const weight = ref(400)
+const sliderWeight = computed(() => {
+  const range = loadedRange.value
+  return range ? Math.min(Math.max(weight.value, range.min), range.max) : weight.value
+})
 
-watch([loadedRange, staticWeights], () => {
-  if (loadedRange.value) {
-    const { min, max } = loadedRange.value
-    weight.value = Math.min(Math.max(weight.value, min), max)
+watch([loadedRange, staticWeights], ([range, available]) => {
+  if (available.includes(weight.value)) {
     return
   }
-  const available = staticWeights.value.map(Number).filter(Number.isFinite)
-  if (available.length && !available.includes(weight.value)) {
+  if (range) {
+    weight.value = sliderWeight.value
+  }
+  else if (available.length) {
     weight.value = available.includes(400) ? 400 : available[0]!
   }
 }, { immediate: true })
@@ -173,7 +177,7 @@ const sampleWeight = computed(() => {
     const { min, max } = loadedRange.value
     return Math.min(Math.max(400, min), max)
   }
-  const available = staticWeights.value.map(Number).filter(Number.isFinite)
+  const available = staticWeights.value
   if (!available.length) {
     return 400
   }
@@ -214,44 +218,16 @@ function apply(key: 'weights' | 'subsets' | 'styles', values: string[]) {
   })
 }
 
-/** A variable range and a discrete weight cannot be resolved together, so the chips exclude. */
-function toggleWeight(value: string) {
-  const current = selectedWeights.value
-  if (isRange(value)) {
-    // Deselecting the last weight resolves to everything, which normalises back to this range
-    // and snaps the chip on again.
-    if (current.includes(value) && current.length === 1) {
-      return
-    }
-    apply('weights', current.includes(value) ? [] : [value])
-    return
-  }
-  const statics = current.filter(item => !isRange(item))
-  if (statics.length === 1 && statics[0] === value) {
-    return
-  }
-  apply('weights', toggleValue(statics, value))
-}
-
 /** An empty list means "all", so clicks cannot reach it. */
-function toggleFacet(key: 'styles' | 'subsets', current: string[], value: string) {
-  if (current.length === 1 && current[0] === value) {
+function toggleFacet(key: 'weights' | 'styles' | 'subsets', current: string[], value: string) {
+  if (facetLocked(current, value)) {
     return
   }
-  apply(key, toggleValue([...current], value))
+  apply(key, toggleValue(current, value))
 }
 
 // The toggles above refuse a click that would empty a group. That refusal is published as
 // `aria-disabled`, not `disabled`, which would drop the chip out of reach of the explanation.
-function weightLocked(value: string) {
-  const current = selectedWeights.value
-  if (isRange(value)) {
-    return current.includes(value) && current.length === 1
-  }
-  const statics = current.filter(item => !isRange(item))
-  return statics.length === 1 && statics[0] === value
-}
-
 function facetLocked(current: string[], value: string) {
   return current.length === 1 && current[0] === value
 }
@@ -730,7 +706,7 @@ export default defineNuxtConfig({
               class="control__label"
               for="weight"
             >
-              <span>weight <span class="control__value">{{ weight }}</span></span>
+              <span>{{ weight === sliderWeight ? 'weight' : 'preset weight' }} <span class="control__value">{{ weight }}</span></span>
               <span class="control__note">variable {{ loadedRange.min }}&ndash;{{ loadedRange.max }}</span>
             </label>
             <input
@@ -744,19 +720,25 @@ export default defineNuxtConfig({
             >
           </p>
           <p
-            v-else
+            v-if="staticWeights.length"
             class="control"
           >
-            <label for="weight">weight</label>
+            <label for="weight-preset">{{ loadedRange ? 'weight preset' : 'weight' }}</label>
             <select
-              id="weight"
+              id="weight-preset"
               v-model.number="weight"
               @change="needsPreviewFace()"
             >
               <option
+                v-if="loadedRange && !staticWeights.includes(sliderWeight)"
+                :value="sliderWeight"
+              >
+                {{ sliderWeight }} (variable)
+              </option>
+              <option
                 v-for="value in staticWeights"
                 :key="value"
-                :value="Number(value)"
+                :value="value"
               >
                 {{ value }}
               </option>
@@ -934,8 +916,8 @@ export default defineNuxtConfig({
                   :class="{ 'chip--range': isRange(value) }"
                   type="button"
                   :aria-pressed="selectedWeights.includes(value)"
-                  :aria-disabled="weightLocked(value)"
-                  @click="toggleWeight(value)"
+                  :aria-disabled="facetLocked(selectedWeights, value)"
+                  @click="toggleFacet('weights', selectedWeights, value)"
                 >
                   {{ value }}<span
                     v-if="isRange(value)"

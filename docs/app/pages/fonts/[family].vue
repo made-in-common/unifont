@@ -706,7 +706,7 @@ export default defineNuxtConfig({
               class="control__label"
               for="weight"
             >
-              <span>weight <span class="control__value">{{ sliderWeight }}</span></span>
+              <span>{{ weight === sliderWeight ? 'weight' : 'preset weight' }} <span class="control__value">{{ weight }}</span></span>
               <span class="control__note">variable {{ loadedRange.min }}&ndash;{{ loadedRange.max }}</span>
             </label>
             <input

@@ -1,7 +1,7 @@
 {
   "name": "unifont",
   "type": "module",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "devEngines": {
     "runtime": {
       "name": "node",

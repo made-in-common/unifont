@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/prime-font-cache.mjs && nuxt build",
+    "build": "pnpm --filter unifont build && node scripts/prime-font-cache.mjs && nuxt build",
     "dev": "nuxt dev",
     "generate": "nuxt generate",
     "lint": "eslint .",

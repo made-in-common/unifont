@@ -29,6 +29,41 @@ describe('cache storage', () => {
     expect(await asyncStorage.getItem('unset')).toBe(null)
   })
 
+  it('initializes concurrent misses once and returns independent copies', async () => {
+    const storage = memoryStorage()
+    const setItem = vi.spyOn(storage, 'setItem')
+    const cache = createAsyncStorage(storage)
+    const init = vi.fn(async () => ({ src: [{ url: 'font.woff2' }] }))
+
+    const [first, second] = await Promise.all([cache.getItem('font', init), cache.getItem('font', init)])
+
+    expect(init).toHaveBeenCalledTimes(1)
+    expect(setItem).toHaveBeenCalledTimes(1)
+    first.src[0].url = 'local.woff2'
+    expect(second.src[0].url).toBe('font.woff2')
+    expect(await cache.getItem('font')).toEqual(second)
+  })
+
+  it('preserves values that memory storage accepts but cannot clone', async () => {
+    const cache = createAsyncStorage(memoryStorage())
+    const callback = () => 'font'
+    const init = vi.fn(() => callback)
+
+    expect(await Promise.all([cache.getItem('key', init), cache.getItem('key', init)])).toEqual([callback, callback])
+    expect(init).toHaveBeenCalledTimes(1)
+  })
+
+  it('retries after concurrent callers share an initialization failure', async () => {
+    const cache = createAsyncStorage(memoryStorage())
+    const error = new Error('font request failed')
+    const init = vi.fn().mockRejectedValueOnce(error).mockResolvedValue('font')
+
+    const results = await Promise.allSettled([cache.getItem('key', init), cache.getItem('key', init)])
+    expect(results).toEqual([{ status: 'rejected', reason: error }, { status: 'rejected', reason: error }])
+    expect(await cache.getItem('key', init)).toBe('font')
+    expect(init).toHaveBeenCalledTimes(2)
+  })
+
   it('should return fetched data when the cache cannot be written to', async () => {
     const storage = {
       getItem: () => null,

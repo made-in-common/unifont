@@ -128,9 +128,6 @@ export default defineNuxtConfig({
       baseURL: '/_nuxt/grammars',
       maxAge: 60 * 60 * 24 * 365,
     }],
-    alias: {
-      undici: fileURLToPath(new URL('stubs/undici.ts', import.meta.url)),
-    },
     /*
      * Provider family indexes, fetched by `scripts/prime-font-cache.mjs` before the build and read
      * back through the `unifont` storage, and the markdown behind every prose page, since a

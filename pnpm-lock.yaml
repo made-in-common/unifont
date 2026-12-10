@@ -177,9 +177,6 @@ importers:
       fnv1a-64:
         specifier: ^0.1.2
         version: 0.1.2
-      undici:
-        specifier: ^8.0.0
-        version: 8.12.3
     devDependencies:
       '@antfu/eslint-config':
         specifier: 9.5.1

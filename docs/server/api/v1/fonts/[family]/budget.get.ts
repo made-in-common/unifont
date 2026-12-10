@@ -2,7 +2,6 @@ import type { BudgetPlan } from '#server/utils/budget'
 import { PREVIEW_MAX, previewText } from '#shared/featured'
 import { codepointsFor, facesForCodepoints, planFor } from '#server/utils/budget'
 import { useProviderScope } from '#server/utils/unifont'
-import { normaliseWeights } from '#server/utils/weights'
 import { defineCachedHandler } from 'nitro/cache'
 import { getQuery, getRouterParam, HTTPError } from 'nitro/h3'
 
@@ -49,7 +48,7 @@ export default defineCachedHandler(async (event): Promise<BudgetResponse> => {
     throw new HTTPError({ statusCode: 404, statusMessage: `No provider knows \`${family}\`.` })
   }
 
-  const weights = normaliseWeights(list(query.weights, ['400'])).weights
+  const weights = list(query.weights, ['400'])
   const styles = list(query.styles, ['normal']) as ('normal' | 'italic' | 'oblique')[]
   const subsets = properties.subsets?.length ? properties.subsets : ['latin']
 

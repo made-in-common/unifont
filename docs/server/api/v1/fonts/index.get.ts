@@ -12,11 +12,12 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 400, statusText: `Unknown provider \`${provider}\`.` })
   }
 
-  // npm is the whole registry and Adobe needs a project id, so neither has a library to filter.
-  if (provider === 'npm' || provider === 'adobe') {
+  if (provider === 'adobe' || provider === 'npm') {
     throw createError({
       status: 400,
-      statusText: `\`${provider}\` cannot list its families, so the catalogue cannot be filtered by it. Resolve a family by name instead.`,
+      statusText: provider === 'adobe'
+        ? 'This catalogue has no Adobe kit configured. Use the Adobe provider with your published kit ID.'
+        : 'This catalogue does not support filtering by npm. Omit the provider filter to include curated npm packages.',
     })
   }
 

@@ -6,11 +6,6 @@ const byFamily = new Map(NPM_FONTS.map(font => [font.family.toLowerCase(), font]
 
 const ALL_WEIGHTS = ['100', '200', '300', '400', '500', '600', '700', '800', '900']
 
-/**
- * The `npm` provider behind a curated index. Upstream has no `listFonts()`, because its library is
- * the whole registry; these are families it can resolve that the font CDNs do not carry, each with
- * the package and stylesheet it needs, so the site can list them beside every other family.
- */
 export const curatedNpm = defineFontProvider('npm', async (_options, ctx) => {
   const npm = await providers.npm()(ctx)
   if (!npm) {

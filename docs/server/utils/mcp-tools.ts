@@ -2,8 +2,8 @@ import type { ProviderName } from './unifont'
 import { searchCatalogue } from './catalogue'
 import { coverageForText } from './coverage'
 import { faceUrls, metricFallbackCss, toFontFaceCss } from './css'
-import { PROVIDER_META, PROVIDER_NAMES, QUERYABLE_PROVIDERS, useProvider, useUnifont } from './unifont'
-import { normaliseWeights } from './weights'
+import { PROVIDER_META, PROVIDER_NAMES, QUERYABLE_PROVIDERS, SEARCHABLE_PROVIDERS, useProvider, useUnifont } from './unifont'
+import { defaultWeights } from './weights'
 
 export interface McpTool {
   name: string
@@ -48,16 +48,19 @@ const integer = (description: string) => ({ type: 'integer', description })
 export const MCP_TOOLS: McpTool[] = [
   {
     name: 'search_fonts',
-    description: 'Search font families across every provider that will list them (Google Fonts, Bunny, Fontshare, Fontsource, Google Icons). Returns family names, and which providers host each one.',
+    description: 'Search the hosted catalogue for font families and their providers. You can filter by Google Fonts, Bunny, Fontshare, Fontsource, or Google Icons. Unfiltered results also include curated npm packages.',
     inputSchema: object({
       query: string('A family name, or part of one. Leave it out to list everything.'),
-      provider: { ...string('Limit to one provider.'), enum: [...PROVIDER_NAMES] },
+      provider: { ...string('Limit to one font CDN.'), enum: SEARCHABLE_PROVIDERS },
       limit: integer('How many results, default 20, capped at 100.'),
     }),
     async run(args) {
       const provider = args.provider as ProviderName | undefined
-      if (provider === 'npm' || provider === 'adobe') {
-        return `${PROVIDER_META[provider].label} cannot list its families, so it can't be searched. Use get_font with an exact family name instead.`
+      if (provider === 'adobe') {
+        return PROVIDER_META.adobe.note
+      }
+      if (provider === 'npm') {
+        return 'This search tool cannot filter by npm. Search without a provider to include curated npm packages, or use get_font with an exact family name.'
       }
 
       const result = await searchCatalogue({
@@ -94,7 +97,7 @@ export const MCP_TOOLS: McpTool[] = [
       }
 
       const resolved = await unifont.resolveFont(family, {
-        weights: normaliseWeights(properties.weights ?? ['400']).weights,
+        weights: defaultWeights(properties.weights),
         styles: properties.styles ?? ['normal'],
         subsets: properties.subsets ?? ['latin'],
         formats: ['woff2'],
@@ -116,7 +119,7 @@ export const MCP_TOOLS: McpTool[] = [
     description: '@font-face CSS for a family, ready to paste, with a metric-matched fallback face built by fontaine so the text doesn\'t move when the real font loads.',
     inputSchema: object({
       family: string('Exact family name.'),
-      weights: string('Comma-separated, e.g. "400,700", or "100 900" for a variable range. Defaults to every weight published.'),
+      weights: string('Comma-separated weights, for example "100 400,700". Defaults to the published ranges and any weights outside them, or 400 if the provider reports no weights.'),
       styles: string('Comma-separated: normal, italic.'),
       subsets: string('Comma-separated, e.g. "latin,latin-ext".'),
       provider: { ...string('Ask one provider, instead of trying each in turn.'), enum: [...PROVIDER_NAMES] },
@@ -136,7 +139,7 @@ export const MCP_TOOLS: McpTool[] = [
       }
 
       const resolved = await unifont.resolveFont(family, {
-        weights: normaliseWeights(list(args.weights, properties.weights ?? ['400'])).weights,
+        weights: list(args.weights, defaultWeights(properties.weights)),
         styles: list(args.styles, properties.styles ?? ['normal']) as ('normal' | 'italic' | 'oblique')[],
         subsets: list(args.subsets, properties.subsets ?? ['latin']),
         formats: ['woff2'],
@@ -169,7 +172,7 @@ export const MCP_TOOLS: McpTool[] = [
             return `${name}: doesn't host this family`
           }
           const resolved = await unifont.resolveFont(family, {
-            weights: normaliseWeights(properties.weights ?? ['400']).weights,
+            weights: defaultWeights(properties.weights),
             styles: properties.styles ?? ['normal'],
             subsets: properties.subsets ?? ['latin'],
             formats: ['woff2'],

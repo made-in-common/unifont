@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { MCP_BATCH_SIZE } from '#shared/mcp'
+
 usePageSeo({
   title: 'HTTP API',
   description: 'Every page on unifont.dev is also an HTTP endpoint: search, metadata, CSS, provider comparison and unicode coverage.',
@@ -24,9 +26,9 @@ const endpoints: Endpoint[] = [
   {
     method: 'POST',
     path: '/mcp',
-    summary: 'MCP server over Streamable HTTP. Point an agent at it and it can search families, read provider metadata, compare CDNs, check unicode coverage, and get CSS it can paste.',
+    summary: `MCP server over Streamable HTTP. Send JSON-RPC 2.0 with Content-Type: application/json. A batch that requests a reply can contain up to ${MCP_BATCH_SIZE} entries. Notifications alone can exceed that limit. A foreign Origin receives 403 and a non-JSON content type receives 415.`,
     example: 'claude mcp add --transport http unifont https://unifont.dev/mcp',
-    returns: 'JSON-RPC 2.0. Tools: search_fonts · get_font · get_font_css · compare_providers · check_coverage · list_providers',
+    returns: '200 with JSON-RPC replies, including error -32700 for malformed JSON, or 202 with an empty body for notifications only. Tools: search_fonts · get_font · get_font_css · compare_providers · check_coverage · list_providers',
   },
   {
     method: 'GET',
@@ -41,7 +43,7 @@ const endpoints: Endpoint[] = [
     summary: 'Search the merged catalogue. Ranked exact → prefix → word → substring. Never fuzzy.',
     params: [
       { name: 'q', type: 'string', note: 'What to search for. Leave it out to list everything.' },
-      { name: 'provider', type: 'string', note: 'Limit to one provider.' },
+      { name: 'provider', type: 'string', note: 'Filter by Google Fonts, Bunny, Fontshare, Fontsource, or Google Icons. Omit to include curated npm packages. The site has no Adobe kit configured.' },
       { name: 'limit', type: 'number', note: 'Default 60, capped at 200.' },
       { name: 'offset', type: 'number', note: 'Default 0.' },
     ],
@@ -54,7 +56,7 @@ const endpoints: Endpoint[] = [
     summary: 'Everything one provider knows about a family, and the faces it resolves to.',
     params: [
       { name: 'provider', type: 'string', note: 'Limit the cascade to these providers (comma-separated).' },
-      { name: 'weights', type: 'string', note: 'Comma-separated. Defaults to every weight published.' },
+      { name: 'weights', type: 'string', note: 'Comma-separated. Defaults to published ranges and weights outside them, or 400 if the provider reports no weights.' },
       { name: 'styles', type: 'string', note: 'Comma-separated: normal, italic, oblique.' },
       { name: 'subsets', type: 'string', note: 'Comma-separated. Defaults to everything published.' },
     ],

@@ -214,44 +214,16 @@ function apply(key: 'weights' | 'subsets' | 'styles', values: string[]) {
   })
 }
 
-/** A variable range and a discrete weight cannot be resolved together, so the chips exclude. */
-function toggleWeight(value: string) {
-  const current = selectedWeights.value
-  if (isRange(value)) {
-    // Deselecting the last weight resolves to everything, which normalises back to this range
-    // and snaps the chip on again.
-    if (current.includes(value) && current.length === 1) {
-      return
-    }
-    apply('weights', current.includes(value) ? [] : [value])
-    return
-  }
-  const statics = current.filter(item => !isRange(item))
-  if (statics.length === 1 && statics[0] === value) {
-    return
-  }
-  apply('weights', toggleValue(statics, value))
-}
-
 /** An empty list means "all", so clicks cannot reach it. */
-function toggleFacet(key: 'styles' | 'subsets', current: string[], value: string) {
-  if (current.length === 1 && current[0] === value) {
+function toggleFacet(key: 'weights' | 'styles' | 'subsets', current: string[], value: string) {
+  if (facetLocked(current, value)) {
     return
   }
-  apply(key, toggleValue([...current], value))
+  apply(key, toggleValue(current, value))
 }
 
 // The toggles above refuse a click that would empty a group. That refusal is published as
 // `aria-disabled`, not `disabled`, which would drop the chip out of reach of the explanation.
-function weightLocked(value: string) {
-  const current = selectedWeights.value
-  if (isRange(value)) {
-    return current.includes(value) && current.length === 1
-  }
-  const statics = current.filter(item => !isRange(item))
-  return statics.length === 1 && statics[0] === value
-}
-
 function facetLocked(current: string[], value: string) {
   return current.length === 1 && current[0] === value
 }
@@ -934,8 +906,8 @@ export default defineNuxtConfig({
                   :class="{ 'chip--range': isRange(value) }"
                   type="button"
                   :aria-pressed="selectedWeights.includes(value)"
-                  :aria-disabled="weightLocked(value)"
-                  @click="toggleWeight(value)"
+                  :aria-disabled="facetLocked(selectedWeights, value)"
+                  @click="toggleFacet('weights', selectedWeights, value)"
                 >
                   {{ value }}<span
                     v-if="isRange(value)"

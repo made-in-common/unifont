@@ -20,6 +20,7 @@ export const PROVIDER_META: Record<ProviderName, ProviderMeta> = {
 
 /** Providers this site can query without per-user credentials. */
 export const QUERYABLE_PROVIDERS = PROVIDER_NAMES.filter(name => !PROVIDER_META[name].requiresOptions)
+export const SEARCHABLE_PROVIDERS = QUERYABLE_PROVIDERS.filter(name => name !== 'npm')
 
 /**
  * Storage that degrades instead of failing. A deployment with a read-only filesystem must serve

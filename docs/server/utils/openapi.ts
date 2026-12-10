@@ -1,4 +1,5 @@
-import { PROVIDER_NAMES, QUERYABLE_PROVIDERS } from './unifont'
+import { MCP_BATCH_SIZE } from '#shared/mcp'
+import { PROVIDER_NAMES, QUERYABLE_PROVIDERS, SEARCHABLE_PROVIDERS } from './unifont'
 
 const provider = {
   type: 'string',
@@ -191,7 +192,7 @@ const schemas = {
           formats: { type: 'array', items: { type: 'string' } },
         },
       },
-      notes: { type: 'array', items: { type: 'string' }, description: 'Where a requested weight was rounded or dropped.' },
+      notes: { type: 'array', items: { type: 'string' }, description: 'An empty list. The site passes explicit weight selections to the provider unchanged.' },
       fonts: { type: 'array', items: { $ref: '#/components/schemas/FontFace' } },
       fallbacks: { type: 'array', items: { type: 'string' }, description: 'Generic fallbacks the provider suggests.' },
       css: { type: 'string', description: 'Ready-to-serve `@font-face` CSS for the selection, including a metric-matched fallback where one can be built.' },
@@ -548,8 +549,8 @@ export function openApiDocument(origin = 'https://unifont.dev') {
               name: 'provider',
               in: 'query',
               required: false,
-              description: 'Limit results to one provider. `adobe` cannot list its families and is rejected.',
-              schema: provider,
+              description: 'Limit results to one font CDN. Omit the filter to include curated npm packages. The site has no Adobe kit configured.',
+              schema: { type: 'string', enum: SEARCHABLE_PROVIDERS },
             },
             {
               name: 'variable',
@@ -590,7 +591,7 @@ export function openApiDocument(origin = 'https://unifont.dev') {
           ],
           responses: {
             200: jsonResponse('Matching families.', 'FontsResponse'),
-            400: errorResponse('Unknown provider, or a provider that cannot list its families.'),
+            400: errorResponse('The hosted catalogue does not support that provider filter.'),
           },
         },
       },
@@ -599,7 +600,7 @@ export function openApiDocument(origin = 'https://unifont.dev') {
           operationId: 'getFont',
           tags: ['families'],
           summary: 'Resolve one family',
-          description: 'Everything a provider knows about a family, and the faces a selection resolves to, including `@font-face` CSS for it.',
+          description: 'Everything a provider knows about a family, and the faces a selection resolves to, including `@font-face` CSS. Omit `weights` to select the published ranges and weights outside them, or 400 if the provider reports no weights.',
           parameters: [
             familyParameter,
             ...selectionParameters,
@@ -615,7 +616,7 @@ export function openApiDocument(origin = 'https://unifont.dev') {
           responses: {
             200: jsonResponse('The resolved family.', 'FontResponse'),
             400: errorResponse('No family was given.'),
-            404: errorResponse('No provider publishes the family. It may still exist on Adobe Fonts, which cannot be listed.'),
+            404: errorResponse('No provider configured on this site knows the family. It might still exist in an Adobe kit.'),
           },
         },
       },
@@ -908,15 +909,42 @@ export function openApiDocument(origin = 'https://unifont.dev') {
           operationId: 'callMcp',
           tags: ['agents'],
           summary: 'Model Context Protocol endpoint',
-          description: 'MCP server over Streamable HTTP. Tools: `search_fonts`, `get_font`, `get_font_css`, `compare_providers`, `check_coverage`, `list_providers`. Add it with `claude mcp add --transport http unifont https://unifont.dev/mcp`.',
+          description: `MCP server over Streamable HTTP. A batch that requests a reply can contain up to ${MCP_BATCH_SIZE} entries. A notification-only batch can be larger. Use a JSON content type. If you send an Origin header, it must match the endpoint origin. Add the server with \`claude mcp add --transport http unifont https://unifont.dev/mcp\`.`,
           requestBody: {
             required: true,
-            content: { 'application/json': { schema: { $ref: '#/components/schemas/JsonRpcRequest' } } },
+            content: {
+              'application/json': {
+                schema: {
+                  oneOf: [
+                    { $ref: '#/components/schemas/JsonRpcRequest' },
+                    {
+                      type: 'array',
+                      minItems: 1,
+                      items: { $ref: '#/components/schemas/JsonRpcRequest' },
+                      anyOf: [{ maxItems: MCP_BATCH_SIZE }, { items: { not: { required: ['id'] } } }],
+                    },
+                  ],
+                },
+              },
+            },
           },
           responses: {
-            200: jsonResponse('A JSON-RPC 2.0 response. A notification is answered with `202` and no body.', 'JsonRpcResponse'),
-            202: { description: 'A notification was accepted.' },
-            400: errorResponse('The body was not a JSON-RPC 2.0 request.'),
+            200: {
+              description: 'A single reply or a batch of replies that omits notifications. Malformed JSON returns a single parse error (-32700).',
+              content: {
+                'application/json': {
+                  schema: {
+                    oneOf: [
+                      { $ref: '#/components/schemas/JsonRpcResponse' },
+                      { type: 'array', minItems: 1, maxItems: MCP_BATCH_SIZE, items: { $ref: '#/components/schemas/JsonRpcResponse' } },
+                    ],
+                  },
+                },
+              },
+            },
+            202: { description: 'The request contained only notifications. The body is empty.' },
+            403: errorResponse('The Origin header does not match the endpoint origin.'),
+            415: errorResponse('The request does not have a JSON content type.'),
           },
         },
       },

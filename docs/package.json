@@ -37,7 +37,7 @@
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
-    "@nuxt/test-utils": "4.3.4",
+    "@nuxt/test-utils": "4.4.0",
     "@playwright/test": "1.65.2",
     "@vitejs/devtools-kit": "0.8.0",
     "axe-core": "4.14.1",

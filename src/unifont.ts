@@ -2,7 +2,6 @@ import type { Storage } from './cache'
 import type { FontProperties, InitializedProvider, Provider, ProviderContext, ProviderResolveFontOptions, ResolveFontOptions, ResolveFontResult } from './types'
 import { createAPIFetch } from './api-base'
 import { createAsyncStorage, memoryStorage } from './cache'
-import { installProxyDispatcher } from './env-proxy'
 import { applyVariableAxis, normalizeVariableAxis } from './utils'
 
 export interface UnifontOptions {
@@ -57,8 +56,6 @@ export const defaultResolveOptions: ProviderResolveFontOptions = {
 }
 
 export async function createUnifont<T extends [Provider, ...Provider[]]>(providers: T, unifontOptions?: UnifontOptions): Promise<Unifont<T>> {
-  await installProxyDispatcher()
-
   const storage = unifontOptions?.storage ?? memoryStorage()
   const fetch = createAPIFetch(unifontOptions?.apiBase)
 

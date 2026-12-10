@@ -722,7 +722,7 @@ export default defineFontProvider('npm', (providerOptions: NpmProviderOptions, c
       if (subsetPattern && options.subsets) {
         groups = await filterFontsourceSubsets(groups, options.subsets, readMetadata)
         if (!groups.length)
-          return []
+          return null
       }
       const faces = await resolveSources(groups)
       return faces && cleanFontFaces(faces, options.formats, { preserveSubsets: !!subsetPattern })

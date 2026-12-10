@@ -1404,6 +1404,28 @@ describe('npm', () => {
   })
 
   describe('remote: false', () => {
+    it('tries another stylesheet after a subset miss unless a file was specified', async () => {
+      const readFile = vi.fn(async (path: string) => {
+        if (path.endsWith('/index.css'))
+          return MOCK_INTER_LATIN_EXT_CSS
+        if (path.endsWith('/package.json'))
+          return JSON.stringify({ style: 'latin.css' })
+        if (path.endsWith('/latin.css'))
+          return MOCK_INTER_VARIABLE_CSS
+        return null
+      })
+      const unifont = await createUnifont([providers.npm({ readFile, exists: async () => true, remote: false })])
+      const explicit = await unifont.resolveFont('Inter Variable', {
+        subsets: ['latin'],
+        options: { npm: { file: 'index.css' } },
+      })
+      expect(explicit.fonts).toEqual([])
+      expect(readFile).not.toHaveBeenCalledWith(expect.stringContaining('/latin.css'))
+
+      const inferred = await unifont.resolveFont('Inter Variable', { subsets: ['latin'] })
+      expect(inferred.fonts.map(face => face.meta?.subset)).toEqual(['latin'])
+    })
+
     it('resolves the named subset represented by numbered Fontsource chunks', async () => {
       const css = ['[0]', '[1]', 'latin'].map((subset, i) => `
         /* noto-sans-jp-${subset}-400-normal */

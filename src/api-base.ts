@@ -1,5 +1,4 @@
 import type { ProviderContext } from './types'
-import { hasWindow, provider } from 'std-env'
 import { fetchWithRetries } from './fetch'
 import { formatFromUserAgent } from './providers/google'
 
@@ -53,7 +52,11 @@ export function toProxyURL(apiBase: string, url: string): string | undefined {
  * is bound by the same restrictions.
  */
 function requiresProxy(): boolean {
-  return hasWindow || provider === 'stackblitz'
+  // eslint-disable-next-line node/prefer-global/process -- Browsers and workers can lack a process global.
+  const process = globalThis.process
+  return typeof window !== 'undefined'
+    || !!process?.env?.STACKBLITZ
+    || (process?.env?.SHELL === '/bin/jsh' && !!process.versions?.webcontainer)
 }
 
 /** Resolves the configured `apiBase`, falling back to the hosted proxy where one is needed. */

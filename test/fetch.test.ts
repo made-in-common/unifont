@@ -24,6 +24,16 @@ describe('unifont', () => {
     expect(globalThis.fetch).toHaveBeenLastCalledWith('https://fonts.googleapis.com/css2?family=test', undefined)
   })
 
+  it('stops waiting for a retry when the request is aborted', async () => {
+    const controller = new AbortController()
+    const promise = fetchWithRetries('https://example.com/font.css', { signal: controller.signal })
+    await vi.advanceTimersByTimeAsync(500)
+    controller.abort()
+
+    await expect(promise).rejects.toBe(controller.signal.reason)
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1)
+  })
+
   it.each([500, 503, 429])('retries a %i response', async (status) => {
     globalThis.fetch = vi.fn(() =>
       Promise.resolve(new Response(null, { status, statusText: 'nope' })),

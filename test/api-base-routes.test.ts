@@ -42,6 +42,7 @@ describe('proxy round trip', () => {
     'https://api.fontsource.org/v1/fonts',
     'https://api.fontsource.org/v1/fonts/poppins',
     'https://api.fontsource.org/v1/variable/poppins',
+    'https://api.fontsource.org/v1/version/poppins',
     'https://fonts.google.com/metadata/fonts',
     'https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;1,700',
     'https://fonts.googleapis.com/icon?family=Material+Icons',

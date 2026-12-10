@@ -8,6 +8,7 @@ export default antfu().append({
   },
 }, {
   rules: {
+    'antfu/reasonable-newline': 'off',
     '@stylistic/object-curly-newline': ['error', {
       ImportDeclaration: 'never',
       ExportDeclaration: 'never',

@@ -117,6 +117,17 @@ const MOCK_INTER_VARIABLE_CSS = `
 }
 `
 
+const MOCK_INTER_LATIN_EXT_CSS = `
+/* inter-latin-ext-wght-normal */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  src: url(./files/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0100-02BA;
+}
+`
+
 const MOCK_PACKAGE_JSON = JSON.stringify({
   dependencies: {
     '@fontsource/roboto': '^5.0.0',
@@ -236,6 +247,7 @@ describe('npm', () => {
 
       const unifont = await createUnifont([providers.npm()])
       const { fonts } = await unifont.resolveFont('Roboto', {
+        subsets: ['greek'],
         options: { npm: { package: '@custom/my-font' } },
       })
 
@@ -361,16 +373,47 @@ describe('npm', () => {
       restoreFetch()
     })
 
-    it('resolves @fontsource-variable packages for variable font families', async () => {
+    it('filters a variable font by subset', async () => {
       const restoreFetch = mockFetchReturn(/@fontsource-variable\/inter/, () =>
-        new Response(MOCK_INTER_VARIABLE_CSS))
+        new Response(MOCK_INTER_LATIN_EXT_CSS + MOCK_INTER_VARIABLE_CSS))
 
-      const unifont = await createUnifont([providers.npm()])
-      const { fonts } = await unifont.resolveFont('Inter Variable')
+      try {
+        const unifont = await createUnifont([providers.npm()])
+        const { fonts } = await unifont.resolveFont('Inter Variable', { subsets: ['latin'] })
+        expect(fonts.map(face => face.meta?.subset)).toEqual(['latin'])
+        expect(fonts[0]!.src[0]).toHaveProperty('url', expect.stringContaining('/inter-latin-wght-normal.woff2'))
 
-      expect(fonts.length).toBeGreaterThan(0)
+        const both = await unifont.resolveFont('Inter Variable', { subsets: ['latin', 'latin-ext'] })
+        expect(both.fonts.map(face => face.meta?.subset)).toEqual(['latin-ext', 'latin'])
+        const missing = await unifont.resolveFont('Inter Variable', { subsets: ['greek'] })
+        expect(missing.fonts).toEqual([])
+      }
+      finally {
+        restoreFetch()
+      }
+    })
 
-      restoreFetch()
+    it.each([
+      ['variable-wghtOnly-normal', 'variable.css'],
+      ['variable-full-oblique 0deg 10deg', 'variable-full.css'],
+    ])('filters legacy Fontsource labels ending in %s', async (variant, file) => {
+      const css = ['latin-ext', 'latin'].map(subset => `
+        /* inter-${subset}-${variant} */
+        @font-face { font-family: 'InterVariable'; src: url(./${subset}.woff2); }
+      `).join('\n')
+      const restoreFetch = mockFetchReturn(/@fontsource\/inter/, () => new Response(css))
+      try {
+        const unifont = await createUnifont([providers.npm()])
+        const { fonts } = await unifont.resolveFont('InterVariable', {
+          options: { npm: { package: '@fontsource/inter', file } },
+          subsets: ['latin'],
+        })
+        expect(fonts.map(face => face.meta?.subset)).toEqual(['latin'])
+        expect(fonts[0]!.src).toEqual([{ url: expect.stringContaining('/latin.woff2') }])
+      }
+      finally {
+        restoreFetch()
+      }
     })
   })
 
@@ -1361,6 +1404,54 @@ describe('npm', () => {
   })
 
   describe('remote: false', () => {
+    it('resolves the named subset represented by numbered Fontsource chunks', async () => {
+      const css = ['[0]', '[1]', 'latin'].map((subset, i) => `
+        /* noto-sans-jp-${subset}-400-normal */
+        @font-face {
+          font-family: 'Noto Sans JP';
+          src: url(./${i}.woff2);
+          unicode-range: U+${i}000-${i}FFF;
+        }
+      `).join('\n')
+      const readFile = async (path: string) => {
+        if (path.endsWith('/400.css'))
+          return css
+        if (path.endsWith('/metadata.json'))
+          return JSON.stringify({ subsets: ['japanese', 'latin'] })
+        return null
+      }
+      const unifont = await createUnifont([providers.npm({ readFile, exists: async () => true, remote: false })])
+      const japanese = await unifont.resolveFont('Noto Sans JP', { subsets: ['japanese'], styles: ['normal'] })
+      expect(japanese.fonts.map(face => face.meta?.subset)).toEqual(['japanese', 'japanese'])
+      expect(japanese.fonts.flatMap(face => face.src)).toEqual([
+        { url: expect.stringMatching(/\/0\.woff2$/) },
+        { url: expect.stringMatching(/\/1\.woff2$/) },
+      ])
+      const latin = await unifont.resolveFont('Noto Sans JP', { subsets: ['latin'], styles: ['normal'] })
+      expect(latin.fonts.map(face => face.meta?.subset)).toEqual(['latin'])
+    })
+
+    it('checks only files for requested subsets or faces without a known subset', async () => {
+      const css = `
+        /* roboto-mono-latin-400-normal */
+        @font-face { font-family: 'Roboto Mono'; src: url(./latin.woff2); }
+        /* roboto-mono-latin-ext-400-normal */
+        @font-face { font-family: 'Roboto Mono'; src: url(./latin-ext.woff2); }
+        @font-face { font-family: 'Roboto Mono'; src: url(./other.woff2); }
+      `
+      const readFile = async (path: string) => path.endsWith('/400.css') ? css : null
+      const exists = vi.fn(async () => true)
+      const unifont = await createUnifont([providers.npm({ readFile, exists, remote: false })])
+      const { fonts } = await unifont.resolveFont('Roboto Mono', { subsets: ['latin'], styles: ['normal'] })
+
+      expect(fonts.map(face => face.meta?.subset)).toEqual(['latin', undefined])
+      expect(fonts.flatMap(face => face.src)).toEqual([
+        { url: expect.stringMatching(/^file:.*\/latin\.woff2$/) },
+        { url: expect.stringMatching(/^file:.*\/other\.woff2$/) },
+      ])
+      expect(exists).not.toHaveBeenCalledWith(expect.stringContaining('/latin-ext.woff2'))
+    })
+
     it('emits file:// URLs for locally installed font files', async () => {
       const readFile = vi.fn(async (path: string) => {
         if (path === '/my/project/package.json')

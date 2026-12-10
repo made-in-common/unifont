@@ -90,7 +90,7 @@ const HOME: MarkdownSource = {
   title: 'unifont: every font CDN, one lookup',
   description: 'unifont reads font metadata from Google Fonts, Bunny Fonts, Fontshare, Fontsource, Google Icons and npm through one interface.',
   body: [
-    '`unifont` is an open-source JavaScript library for reading font metadata from font CDNs: weights, styles, subsets, unicode ranges and `@font-face` data, in the same shape for every provider. It runs in Node, Bun, Deno, workers and the browser, and it is what [`@nuxt/fonts`](https://fonts.nuxt.com) and [`fontless`](https://github.com/unjs/fontaine/tree/main/packages/fontless) use underneath.',
+    '`unifont` is an open-source JavaScript library for reading font metadata from font CDNs: weights, styles, subsets, unicode ranges and `@font-face` data, in the same shape for every provider. It runs in Node, Bun, Deno, workers and the browser, and it is what [`@nuxt/fonts`](https://fonts.nuxt.com) and [`fontless`](https://github.com/made-in-common/fontaine/tree/main/packages/fontless) use underneath.',
     '',
     'unifont.dev is the project site: a catalogue of every family the providers will list, a specimen and metadata page per family, a provider comparison, the documentation, and a public HTTP API that every page here is built on.',
     '',

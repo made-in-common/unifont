@@ -482,7 +482,7 @@ export function openApiDocument(origin = 'https://unifont.dev') {
       ].join('\n'),
       contact: {
         name: 'unifont on GitHub',
-        url: 'https://github.com/unjs/unifont',
+        url: 'https://github.com/made-in-common/unifont',
       },
       license: { name: 'MIT', identifier: 'MIT' },
     },
@@ -524,7 +524,7 @@ export function openApiDocument(origin = 'https://unifont.dev') {
           operationId: 'listContributors',
           tags: ['meta'],
           summary: 'List contributors',
-          description: 'Everyone who has landed a commit in `unjs/unifont`, ranked by commit count.',
+          description: 'Everyone who has landed a commit in `made-in-common/unifont`, ranked by commit count.',
           responses: {
             200: jsonResponse('Contributors, most commits first.', 'ContributorsResponse'),
           },

@@ -39,7 +39,7 @@
   "devDependencies": {
     "@nuxt/test-utils": "4.5.0",
     "@playwright/test": "1.66.0",
-    "@vitejs/devtools-kit": "0.9.1",
+    "@vitejs/devtools-kit": "0.9.2",
     "axe-core": "4.14.1",
     "eslint": "10.16.0",
     "eslint-plugin-vuejs-accessibility": "2.6.3",

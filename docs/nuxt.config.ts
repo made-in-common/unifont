@@ -166,7 +166,7 @@ export default defineNuxtConfig({
       '/fonts/**': { headers: { 'cache-control': `public, s-maxage=${DAY}, stale-while-revalidate=${DAY}` } },
       '/api/v1/stacks': { headers: { 'cache-control': 'public, max-age=120, stale-while-revalidate=600' } },
       '/api/v1/stacks/**': { headers: { 'cache-control': 'public, max-age=120, stale-while-revalidate=600' } },
-      '/api/v1/fonts/*/stacks': { headers: { 'cache-control': 'public, max-age=300, stale-while-revalidate=3600' } },
+      '/api/v1/fonts/:family/stacks': { headers: { 'cache-control': 'public, max-age=300, stale-while-revalidate=3600' } },
       '/stacks/**': { headers: { 'cache-control': 'public, s-maxage=120, stale-while-revalidate=600' } },
     },
     prerender: {

@@ -52,7 +52,6 @@ export interface FontAxis {
 export interface ResolveFontOptions<FamilyOptions extends Record<string, any> | never = never> {
   weights: string[]
   styles: FontStyles[]
-  // TODO: improve support and support unicode range
   subsets: string[]
   formats: FontFormat[]
   /**

@@ -46,7 +46,6 @@ export function getOptimizerIdentityFromUrl(provider: OptimizationSupportedProvi
       skey: params.get('skey') ?? '',
     }
   }
-  // TODO: add other providers when they support optimizing
 }
 
 export function mockFetchReturn(condition: RegExp, value: (...args: Parameters<typeof globalThis.fetch>) => unknown) {

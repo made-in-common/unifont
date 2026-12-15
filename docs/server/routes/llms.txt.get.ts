@@ -64,10 +64,10 @@ export default defineEventHandler(async (event) => {
     '',
     '## Optional',
     '',
-    '- [Source on GitHub](https://github.com/unjs/unifont): the library, the site and the CORS proxy.',
+    '- [Source on GitHub](https://github.com/made-in-common/unifont): the library, the site and the CORS proxy.',
     '- [unifont on npm](https://www.npmjs.com/package/unifont): `npm install unifont`.',
     '- [@nuxt/fonts](https://fonts.nuxt.com): zero-config fonts for Nuxt, built on unifont.',
-    '- [fontless](https://github.com/unjs/fontaine/tree/main/packages/fontless): the same for any Vite app.',
+    '- [fontless](https://github.com/made-in-common/fontaine/tree/main/packages/fontless): the same for any Vite app.',
     '',
   ]
 

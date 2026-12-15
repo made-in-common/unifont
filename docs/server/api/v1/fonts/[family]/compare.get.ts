@@ -3,7 +3,7 @@ import { getRouterParam } from 'nitro/h3'
 import { faceUrls } from '#server/utils/css'
 import { measureFaces } from '#server/utils/transfer'
 import { PROVIDER_META, QUERYABLE_PROVIDERS, useProvider } from '#server/utils/unifont'
-import { normaliseWeights } from '#server/utils/weights'
+import { defaultWeights } from '#server/utils/weights'
 import { familyParam } from '#server/utils/family'
 
 export interface CompareRow {
@@ -44,7 +44,7 @@ export default defineCachedHandler(async (event): Promise<CompareResponse> => {
         return { provider: name, label: PROVIDER_META[name].label, available: false as const }
       }
       const resolved = await unifont.resolveFont(family, {
-        weights: normaliseWeights(properties.weights?.length ? properties.weights : ['400']).weights,
+        weights: defaultWeights(properties.weights),
         styles: properties.styles?.length ? properties.styles : ['normal'],
         subsets: properties.subsets?.length ? properties.subsets : ['latin'],
         formats: ['woff2'],

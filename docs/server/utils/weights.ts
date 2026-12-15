@@ -2,12 +2,6 @@ import { nearestWeight } from '#shared/weights'
 
 export { nearestWeight } from '#shared/weights'
 
-export interface NormalisedWeights {
-  weights: string[]
-  /** Notes about any adjustment made, surfaced in the API response. */
-  notes: string[]
-}
-
 const isRange = (weight: string) => weight.includes(' ')
 
 /** A static cut in preference to the variable range, which is several times the size. */
@@ -23,25 +17,13 @@ export function specimenSubsets(published: string[] | null | undefined) {
   return [published.includes('latin') ? 'latin' : published[0]!]
 }
 
-/**
- * `getFontProperties()` reports a variable family's range *and* its discrete weights, so feeding
- * its output back into `resolveFont()` asks for both at once, and Google's css2 API rejects a
- * range and discrete values on the same axis.
- *
- * TODO: drop once unifont splits the request itself (`unjs/unifont#fix-resolve-mismatch`).
- */
-export function normaliseWeights(requested: string[]): NormalisedWeights {
-  const ranges = requested.filter(isRange)
-  const statics = requested.filter(weight => !isRange(weight))
-
-  if (!ranges.length || !statics.length) {
-    return { weights: requested, notes: [] }
+export function defaultWeights(published?: string[] | null) {
+  if (!published?.length) {
+    return ['400']
   }
-
-  return {
-    weights: [ranges[0]!],
-    notes: [
-      `Narrowed to the variable range ${ranges[0]}, which already spans the discrete weights you asked for (${statics.join(', ')}).`,
-    ],
-  }
+  const ranges = published.filter(isRange).map((range) => {
+    const [min, max] = range.split(/\s+/)
+    return { min: Number(min), max: Number(max) }
+  })
+  return published.filter(weight => isRange(weight) || !ranges.some(({ min, max }) => min <= Number(weight) && Number(weight) <= max))
 }

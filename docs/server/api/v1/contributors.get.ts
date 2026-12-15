@@ -25,12 +25,12 @@ interface GitHubContributor {
 const BOTS = /\[bot\]$|^renovate$|^dependabot$/i
 
 /**
- * Everyone who has landed a commit in `unjs/unifont`, ranked by commit count. Unauthenticated, so
+ * Everyone who has landed a commit in `made-in-common/unifont`, ranked by commit count. Unauthenticated, so
  * GitHub allows 60 requests an hour per IP; a failure returns an empty list rather than an error.
  */
 export default defineCachedHandler(async (): Promise<ContributorsResponse> => {
   try {
-    const response = await fetch('https://api.github.com/repos/unjs/unifont/contributors?per_page=100', {
+    const response = await fetch('https://api.github.com/repos/made-in-common/unifont/contributors?per_page=100', {
       headers: { accept: 'application/vnd.github+json' },
     })
     if (!response.ok) {
@@ -58,5 +58,5 @@ export default defineCachedHandler(async (): Promise<ContributorsResponse> => {
 }, {
   maxAge: 60 * 60 * 24,
   name: 'contributors',
-  getKey: () => 'unjs-unifont',
+  getKey: () => 'made-in-common-unifont',
 })

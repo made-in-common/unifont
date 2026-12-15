@@ -52,7 +52,7 @@ function isCurrent(to: string) {
         >{{ link.label }}</NuxtLink>
         <a
           class="nav__link nav__link--out"
-          href="https://github.com/unjs/unifont"
+          href="https://github.com/made-in-common/unifont"
         ><svg
           class="nav__mark"
           viewBox="0 0 16 16"

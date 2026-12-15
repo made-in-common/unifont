@@ -96,7 +96,7 @@ Published under [MIT License](./LICENCE).
 [npm-version-href]: https://npmx.dev/package/unifont
 [npm-downloads-src]: https://npmx.dev/api/registry/badge/downloads/unifont
 [npm-downloads-href]: https://npm.chart.dev/unifont
-[github-actions-src]: https://img.shields.io/github/actions/workflow/status/unjs/unifont/ci.yml?branch=main&style=flat-square
-[github-actions-href]: https://github.com/unjs/unifont/actions?query=workflow%3Aci
-[codecov-src]: https://img.shields.io/codecov/c/gh/unjs/unifont/main?style=flat-square
-[codecov-href]: https://codecov.io/gh/unjs/unifont
+[github-actions-src]: https://img.shields.io/github/actions/workflow/status/made-in-common/unifont/ci.yml?branch=main&style=flat-square
+[github-actions-href]: https://github.com/made-in-common/unifont/actions?query=workflow%3Aci
+[codecov-src]: https://img.shields.io/codecov/c/gh/made-in-common/unifont/main?style=flat-square
+[codecov-href]: https://codecov.io/gh/made-in-common/unifont

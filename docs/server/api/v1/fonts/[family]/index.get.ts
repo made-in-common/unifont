@@ -3,7 +3,7 @@ import type { ProviderName } from '#server/utils/unifont'
 import { lookupFamily } from '#server/utils/catalogue'
 import { metricFallbackCss, toFontFaceCss } from '#server/utils/css'
 import { PROVIDER_META, useProviderScope } from '#server/utils/unifont'
-import { normaliseWeights } from '#server/utils/weights'
+import { defaultWeights } from '#server/utils/weights'
 import { familyParam } from '#server/utils/family'
 
 function list(value: unknown, fallback: string[]) {
@@ -24,13 +24,8 @@ export default defineEventHandler(async (event) => {
     throw createError({ status: 404, statusText: `No provider knows \`${family}\`.` })
   }
 
-  const askedForWeights = typeof query.weights === 'string' && !!query.weights.trim()
-  const { weights, notes } = normaliseWeights(
-    list(query.weights, properties.weights?.length ? properties.weights : ['400']),
-  )
-
   const options = {
-    weights,
+    weights: list(query.weights, defaultWeights(properties.weights)),
     styles: list(query.styles, properties.styles?.length ? properties.styles : ['normal']) as ('normal' | 'italic' | 'oblique')[],
     subsets: list(query.subsets, properties.subsets?.length ? properties.subsets : ['latin']),
     formats: list(query.formats, ['woff2']) as ('woff2' | 'woff' | 'otf' | 'ttf' | 'eot')[],
@@ -60,8 +55,7 @@ export default defineEventHandler(async (event) => {
       formats: properties.formats ?? null,
     },
     requested: options,
-    // Narrowing the defaults, which come from `getFontProperties()`, is not worth a warning.
-    notes: askedForWeights ? notes : [],
+    notes: [] as string[],
     fonts: resolved.fonts,
     fallbacks: resolved.fallbacks ?? [],
     css: [

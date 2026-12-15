@@ -1,27 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { normaliseWeights } from '../../server/utils/weights'
+import { defaultWeights } from '../../server/utils/weights'
 
-describe('normaliseWeights', () => {
+describe('defaultWeights', () => {
   it('should leave a list of discrete weights untouched', () => {
-    expect(normaliseWeights(['400', '700'])).toEqual({ weights: ['400', '700'], notes: [] })
+    expect(defaultWeights(['400', '700'])).toEqual(['400', '700'])
   })
 
   it('should leave a lone variable range untouched', () => {
-    expect(normaliseWeights(['200 800'])).toEqual({ weights: ['200 800'], notes: [] })
+    expect(defaultWeights(['200 800'])).toEqual(['200 800'])
   })
 
-  it('should keep only the range when a range and discrete weights are mixed', () => {
-    const result = normaliseWeights(['200', '400', '700', '200 800'])
-    expect(result.weights).toEqual(['200 800'])
-    expect(result.notes).toHaveLength(1)
-    expect(result.notes[0]).toContain('200 800')
+  it('should keep only the range when it covers all discrete weights', () => {
+    expect(defaultWeights(['200', '400', '700', '200 800'])).toEqual(['200 800'])
   })
 
-  it('should keep the first range when several are present alongside statics', () => {
-    expect(normaliseWeights(['400', '100 400', '400 900']).weights).toEqual(['100 400'])
+  it('should keep a discrete weight outside the range', () => {
+    expect(defaultWeights(['100 400', '700'])).toEqual(['100 400', '700'])
   })
 
-  it('should pass an empty list through', () => {
-    expect(normaliseWeights([])).toEqual({ weights: [], notes: [] })
+  it('should keep all ranges and weights between them', () => {
+    expect(defaultWeights(['100 400', '400', '500', '700 900', '900'])).toEqual(['100 400', '500', '700 900'])
+  })
+
+  it('should use 400 when the provider reports no weights', () => {
+    expect(defaultWeights([])).toEqual(['400'])
+    expect(defaultWeights(undefined)).toEqual(['400'])
   })
 })

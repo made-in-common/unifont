@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createUnifont, providers } from '../../src'
 import { mockFetchReturn, pickUniqueBy, sanitizeFontSource } from '../utils'
 
@@ -9,7 +9,39 @@ vi.mock('../../src/fetch', async (importOriginal) => {
   }
 })
 
+const kits = [
+  { id: 'sij5ufr', name: 'Aleo', slug: 'aleo' },
+  { id: 'grx7wdj', name: 'Barlow Semi Condensed', slug: 'barlow-semi-condensed' },
+]
+
+function stylesheet(slug: string) {
+  return [400, 700].flatMap(weight => ['italic', 'normal'].map((style) => {
+    const url = `https://use.typekit.net/af/${slug}-${weight}-${style}`
+    return `@font-face {
+      font-family: "${slug}";
+      src: url("${url}/1") format("woff2"), url("${url}/2") format("woff"), url("${url}/3") format("opentype");
+      font-display: auto;
+      font-style: ${style};
+      font-weight: ${weight};
+      font-stretch: normal;
+    }`
+  })).join('\n')
+}
+
 describe('adobe', () => {
+  beforeEach(() => mockFetchReturn(/typekit/, (request) => {
+    for (const { id, name, slug } of kits) {
+      if (request === `https://typekit.com/api/v1/json/kits/${id}/published`) {
+        const family = { id: slug, name, slug, css_names: [slug], css_stack: `"${slug}",sans-serif`, variations: ['n4', 'i4', 'n7', 'i7'] }
+        return Response.json({ kit: { id, families: [family] } })
+      }
+      if (request === `https://use.typekit.net/${id}.css`) {
+        return new Response(stylesheet(slug), { headers: { 'content-type': 'text/css' } })
+      }
+    }
+    throw new Error(`Unexpected Typekit request: ${request}`)
+  }))
+
   it('correctly types options for adobe provider', async () => {
     providers.adobe({ id: [] })
     // @ts-expect-error options must be provided

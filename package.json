@@ -1,7 +1,7 @@
 {
   "name": "unifont",
   "type": "module",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "devEngines": {
     "runtime": {
       "name": "node",
@@ -10,7 +10,7 @@
     },
     "packageManager": {
       "name": "pnpm",
-      "version": "12.28.0",
+      "version": "12.29.0",
       "onFail": "download"
     }
   },
@@ -18,7 +18,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/unjs/unifont.git"
+    "url": "git+https://github.com/made-in-common/unifont.git"
   },
   "sideEffects": false,
   "exports": {
@@ -51,16 +51,16 @@
   "devDependencies": {
     "@antfu/eslint-config": "10.0.0",
     "@types/css-tree": "3.2.0",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "bumpp": "12.3.0",
     "changelogithub": "15.0.5",
-    "eslint": "10.16.0",
+    "eslint": "10.17.0",
     "lint-staged": "17.7.0",
     "pkg-pr-new": "0.0.95",
     "rou3": "1.0.0",
     "simple-git-hooks": "2.14.0",
-    "tsdown": "0.23.9",
+    "tsdown": "0.23.10",
     "typescript": "6.0.3",
     "unstorage": "1.17.6",
     "vite": "8.4.2",

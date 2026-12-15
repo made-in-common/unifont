@@ -7,7 +7,7 @@ export default defineHandler(() => {
     description: 'CORS-enabled read-only proxy for the font APIs unifont talks to.',
     status: 'experimental',
     notice: 'Not for production use. Best-effort, no uptime guarantee, and may change or disappear without notice.',
-    documentation: 'https://github.com/unjs/unifont/tree/main/proxy',
+    documentation: 'https://github.com/made-in-common/unifont/tree/main/proxy',
     endpoints: endpoints.map(endpoint => ({
       route: endpoint.route,
       query: endpoint.allowQuery ?? [],

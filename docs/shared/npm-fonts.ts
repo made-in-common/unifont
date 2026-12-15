@@ -9,16 +9,18 @@ export interface NpmFont {
   note: string
 }
 
-/**
- * Families the `npm` provider can resolve and the others cannot. It has no `listFonts()` of its
- * own, so this list is what the site lists it as carrying. `scripts/check-npm-fonts.mjs` checks it.
- */
 export const NPM_FONTS: NpmFont[] = [
   {
     family: 'Cal Sans',
     package: 'cal-sans',
     licence: 'OFL-1.1',
     note: 'A display face published to npm and nowhere else.',
+  },
+  {
+    family: 'Allo',
+    package: 'allo-font',
+    licence: 'OFL-1.1',
+    note: 'A variable interface face, with a true oblique in every weight, published to npm.',
   },
   {
     family: 'Hack',

@@ -4,7 +4,6 @@ import { defineCachedHandler } from 'nitro/cache'
 import { faceUrls } from '#server/utils/css'
 import { measureFaces } from '#server/utils/transfer'
 import { useProviderScope } from '#server/utils/unifont'
-import { normaliseWeights } from '#server/utils/weights'
 import { familyParam } from '#server/utils/family'
 
 export interface TransferResponse {
@@ -34,7 +33,7 @@ export default defineCachedHandler(async (event): Promise<TransferResponse> => {
   const { unifont, allowed } = await useProviderScope(query.provider)
 
   const resolved = await unifont.resolveFont(family, {
-    weights: normaliseWeights(list(query.weights, ['400'])).weights,
+    weights: list(query.weights, ['400']),
     styles: list(query.styles, ['normal']) as ('normal' | 'italic' | 'oblique')[],
     subsets: list(query.subsets, ['latin']),
     formats: ['woff2'],

@@ -44,7 +44,7 @@ const INDEX = [
             >{{ link.label }}</a>
           </NuxtLink> ·
         </template>
-        <a href="https://github.com/unjs/unifont">source</a> ·
+        <a href="https://github.com/made-in-common/unifont">source</a> ·
         <a href="https://npmjs.com/package/unifont">npm</a> ·
         <a href="/llms.txt">llms.txt</a> ·
         <a href="/openapi.json">openapi.json</a>
@@ -57,7 +57,7 @@ const INDEX = [
           aria-label="love"
         >&hearts;</span> by
         <a href="https://roe.dev">danielroe</a>, <a href="https://github.com/qwerzl">qwerzl</a><template v-if="others">, </template><template v-else> and </template><a href="https://florian-lefebvre.dev/">florian-lefebvre</a><template v-if="others">
-          and <a href="https://github.com/unjs/unifont/graphs/contributors">{{ others }} other contributor{{ others === 1 ? '' : 's' }}</a>
+          and <a href="https://github.com/made-in-common/unifont/graphs/contributors">{{ others }} other contributor{{ others === 1 ? '' : 's' }}</a>
         </template> ·
         MIT · font data belongs to its foundries
       </p>

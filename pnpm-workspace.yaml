@@ -1,8 +1,6 @@
 minimumReleaseAgeExclude:
-  - '@nuxt/cli-nightly@4.0.0-20260824-125839-d3213ce'
-  - fontless@1.0.0
-  - airspace@0.1.6
-  - fontaine@1.0.0
+  - env-runner@0.3.13
+  - nitro@3.0.261221-rc
 
 packages:
   - docs
@@ -10,14 +8,9 @@ packages:
   - proxy
 
 overrides:
-  '@nuxt/cli': 'npm:@nuxt/cli-nightly@4.0.0-2610090719-f2e6cde'
   ofetch: ^2.0.0-alpha.3
   unifont: 'link:.'
 
 allowBuilds:
-  '@parcel/watcher': false
-  core-js: false
-  esbuild: false
-  sharp: true
   simple-git-hooks: true
   unrs-resolver: false

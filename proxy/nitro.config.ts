@@ -6,9 +6,8 @@ export default defineConfig({
   serverDir: './',
   routeRules: {
     '/**': {
-      cors: true,
+      cors: { maxAge: '21600' },
       headers: {
-        'access-control-max-age': '21600',
         'x-proxy-status': 'experimental; see https://github.com/made-in-common/unifont/tree/main/proxy',
       },
     },

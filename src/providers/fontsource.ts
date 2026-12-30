@@ -100,7 +100,9 @@ export default defineFontProvider('fontsource', async (_options, ctx) => {
             continue
           }
 
-          const variantUrl = fontDetail.variants[weight]![style]![subset]!.url
+          // `variants` can lag behind the npm package, which has every listed subset, but only woff2 for all of them
+          const variantUrl = fontDetail.variants[weight]?.[style]?.[subset]?.url
+            ?? { woff2: `https://cdn.jsdelivr.net/fontsource/fonts/${font.id}@${fontDetail.npmVersion ?? 'latest'}/${subset}-${weight}-${style}.woff2` }
           fontFaceData.push({
             style,
             weight,
@@ -208,6 +210,7 @@ interface FontsourceFontDetail {
   category: string
   version: string
   type: string
+  npmVersion?: string
   variants: FontsourceFontVariant
 }
 

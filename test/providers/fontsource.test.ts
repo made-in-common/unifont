@@ -366,6 +366,37 @@ describe('fontsource', () => {
     }
   })
 
+  it.each([
+    ['has no files for the subset', { 400: { normal: { latin: { url: { woff2: 'https://example.com/latin.woff2' } } } } }],
+    ['has no files at all', {}],
+  ])('uses the published package when the font detail %s', async (_, variants) => {
+    const restoreFetch = mockFetchReturn(/^https:\/\/api\.fontsource\.org\/v1\//, (url) => {
+      switch (new URL(String(url)).pathname) {
+        case '/v1/fonts':
+          return Response.json([{ id: 'example-math', family: 'Example Math', weights: [400], variable: false, styles: ['normal'], subsets: ['math'], defSubset: 'math' }])
+        case '/v1/fonts/example-math':
+          return Response.json({ npmVersion: '6.0.0', unicodeRange: { latin: 'U+0000-00FF' }, variants })
+        default:
+          throw new Error(`Unexpected request: ${url}`)
+      }
+    })
+
+    try {
+      const unifont = await createUnifont([providers.fontsource()], { apiBase: false })
+      const { fonts } = await unifont.resolveFont('Example Math', { weights: ['400'], styles: ['normal'], subsets: ['math'] })
+      expect(fonts).toEqual([{
+        src: [{ url: 'https://cdn.jsdelivr.net/fontsource/fonts/example-math@6.0.0/math-400-normal.woff2', format: 'woff2' }],
+        style: 'normal',
+        weight: '400',
+        unicodeRange: undefined,
+        meta: { subset: 'math' },
+      }])
+    }
+    finally {
+      restoreFetch()
+    }
+  })
+
   it('supports variable fonts', async () => {
     const unifont = await createUnifont([providers.fontsource()])
     const { fonts } = await unifont.resolveFont('Roboto Mono', { weights: ['400 700'] })

@@ -33,7 +33,7 @@
     "nuxt": "^5.0.0-alpha.0",
     "subset-font": "^2.5.0",
     "unifont": "link:..",
-    "vue": "3.5.48",
+    "vue": "3.5.49",
     "vue-router": "^5.6.1"
   },
   "devDependencies": {
